@@ -75,7 +75,7 @@ public class AdminMain {
      */
     public void lessonSubMenu(){
         System.out.println("\nlesson.getTitle()");
-        System.out.println("[1] View Assessment \n[2] View Assessment Result \n[3] Manage Questions " +
+        System.out.println("[1] View Attempt \n[2] View Attempt Result \n[3] Manage Questions " +
                 "\n[4] Back \n[5] Go Back To Main Menu");
         System.out.print("Enter your choice: ");
 
