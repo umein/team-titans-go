@@ -1,9 +1,17 @@
 package admin;
 
+import shared.DatabaseConnection;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Scanner;
 
 public class AdminMain {
     static Scanner scanner = new Scanner(System.in);
+    static Connection connection = DatabaseConnection.getConnection();
+
     public static void main(String[] args) {
         AdminMain program = new AdminMain();
 
@@ -93,6 +101,7 @@ public class AdminMain {
                 break;
             case 2:
                 // METHOD CALL TO VIEW ASSESSMENT RESULTS
+                viewAssessmentResult();
                 break;
             case 3:
                 manageQuestionsMenu();
@@ -106,6 +115,73 @@ public class AdminMain {
             default:
                 System.out.println("Invalid choice. Please try again");
         }
+    }
+
+    public void viewAssessmentResult() {
+        // displays the user assessment results
+        //
+
+        // Allows the user to search for an assessment result
+        //
+        searchAssessmentResult();
+    }
+
+    /**
+     * TO BE REVIEWED
+     */
+    public static void searchAssessmentResult() {
+
+        while (true) {
+            System.out.println("Press 1 to Search Assessment Result... \nPress 2 to Go Back...");
+            System.out.print("Enter your choice: ");
+
+            int choice = 0;
+            try {
+                choice = Integer.parseInt(scanner.nextLine());
+            }  catch (NumberFormatException e) {
+                System.out.println("Make sure to enter a valid number.");
+            }
+
+            switch (choice) {
+                case 1:
+                    System.out.print("Enter User ID to search assessment result: ");
+                    int userID = scanner.nextInt();
+                    try {
+                        String sql = "SELECT ATTEMPT.*, SCORE FROM ATTEMPT INNER JOIN USER ON ATTEMPT.userID = USER.userID  WHERE ATTEMPT.userID = ?";
+                        PreparedStatement statement = connection.prepareStatement(sql);
+                        statement.setInt(1, userID);
+                        ResultSet result = statement.executeQuery();
+
+                        if (result.next()) {
+                            do {
+                                int userID1 = result.getInt("userID");
+                                String assessmentID = result.getString("assessmentID");
+                                int score = result.getInt("score");
+                                String remarks = result.getString("remarks");
+                                // Print the results
+                                System.out.printf("User %-5d Score %-5d%nRemarks %-5s%n", userID1, score, remarks);
+                            } while (result.next());
+                        } else {
+                            System.out.println("No assessment result found for the user.");
+                        }
+                        System.out.print("Do you want to search for another assessment result? (y/n): ");
+                        String searchAgain = scanner.next();
+                        if (!searchAgain.equalsIgnoreCase("y")) {
+                            return;
+                        }
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                    break;
+                case 2:
+                    lessonSubMenu();
+                    break;
+                default:
+                    System.out.println("Invalid");
+            }
+
+        }
+
     }
 
     public void manageQuestionsMenu(){
