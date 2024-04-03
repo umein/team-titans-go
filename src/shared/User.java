@@ -1,32 +1,33 @@
 package shared;
 
 public class User {
-    private int userID;
+    private String userID;
     private String username;
     private String email;
     private String lastName;
     private String firstName;
     private String password;
     private String userType;
-    private String contactNumber;
+    private int contactNumber;
 
-    public User(int userID, String username, String email, String lastName, String firstName, String password, String userType, String contactNumber) {
+    public User(String userID, String username, String email, String lastName, String firstName, String password, int contactNumber, String userType) {
         this.userID = userID;
         this.username = username;
         this.email = email;
         this.lastName = lastName;
         this.firstName = firstName;
         this.password = password;
-        this.userType = userType;
         this.contactNumber = contactNumber;
+        this.userType = userType;
     }
 
+
     // Getters and setters
-    public int getUserID() {
+    public String getUserID() {
         return userID;
     }
 
-    public void setUserID(int userID) {
+    public void setUserID(String userID) {
         this.userID = userID;
     }
 
@@ -78,11 +79,11 @@ public class User {
         this.userType = userType;
     }
 
-    public String getContactNumber() {
+    public int getContactNumber() {
         return contactNumber;
     }
 
-    public void setContactNumber(String contactNumber) {
+    public void setContactNumber(int contactNumber) {
         this.contactNumber = contactNumber;
     }
 

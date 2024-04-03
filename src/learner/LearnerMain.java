@@ -1,9 +1,18 @@
 package learner;
 
+import shared.DatabaseConnection;
+import shared.User;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Scanner;
 
 public class LearnerMain {
     static Scanner scanner = new Scanner(System.in);
+    static Connection connection = DatabaseConnection.getConnection();
+    private String userID = "";
 
     public static void main(String[] args) {
         LearnerMain program = new LearnerMain();
@@ -16,14 +25,18 @@ public class LearnerMain {
     }
 
     public void run() {
+        showMainMenu();
     }
 
     public void showMainMenu() {
 
         while (true) {
-            System.out.println("\nWelcome to ADAL!");
-            System.out.println("Enter User ID: ");
-            System.out.println("Enter User Name: ");
+            if (userID.isEmpty()) {
+                System.out.println("\nWelcome to ADAL!");
+                System.out.println("Enter User ID: ");
+                userID = scanner.nextLine();
+            }
+
             System.out.println("Main Menu: ");
             System.out.println("[1] Topic \n[2] View Profile \n[3] Exit");
             System.out.print("Enter you choice: ");
@@ -42,7 +55,7 @@ public class LearnerMain {
                     showTopicMenu();
                     break;
                 case 2:
-                    // METHOD CALL TO DISPLAY PROFILE
+                    viewUserProfile(userID);
                     break;
                 case 3:
                     System.out.println("Thanks for using ADAL!");
@@ -51,6 +64,74 @@ public class LearnerMain {
                 default:
                     System.out.println("Invalid choice. Please try again");
             }
+        }
+    }
+
+    public void viewUserProfile(String userID) {
+        User user = getUserProfile(userID);
+        if (user != null) {
+            System.out.println("\nUSER PROFILE");
+            System.out.println("Name: " + user.getFirstName() + " " + user.getLastName());
+            System.out.println("User Name: " + user.getUsername());
+            System.out.println("Email: " + user.getEmail());
+            System.out.println("Contact Number: " + user.getContactNumber());
+            System.out.println("User Type: " + user.getUserType());
+
+            displayProgressTracker(userID);
+
+            System.out.println();
+            System.out.println("Press 1 to Go Back...");
+            String input = scanner.nextLine();
+            if (input.equals("1")) {
+                showMainMenu();
+            }
+        } else {
+            System.out.println("User not found. Please enter a valid User ID.");
+        }
+    }
+
+    private User getUserProfile(String userID) {
+        String sql = "SELECT * FROM User WHERE userID = ?";
+        try {
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, String.valueOf(userID));
+            ResultSet resultSet = statement.executeQuery();
+            if (resultSet.next()) {
+                return new User(
+                        resultSet.getString("userID"),
+                        resultSet.getString("username"),
+                        resultSet.getString("email"),
+                        resultSet.getString("lastName"),
+                        resultSet.getString("firstName"),
+                        resultSet.getString("password"),
+                        resultSet.getInt("contactNumber"),
+                        resultSet.getString("userType")
+                );
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private void displayProgressTracker(String userID) {
+        System.out.println("\nProgress Tracker: ");
+        String sql = "SELECT p.progressID, t.topicTitle, p.progressPercentage " +
+                "FROM PROGRESS p " +
+                "JOIN TOPIC t ON p.topicID = t.topicID " +
+                "WHERE p.userID = ?";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, userID);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                char tracker = 'a';
+                while (resultSet.next()) {
+                    System.out.println(tracker++ + "." + resultSet.getString("topicTitle") +
+                            " = " + resultSet.getDouble("progressPercentage") + "%");
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
 
@@ -104,7 +185,7 @@ public class LearnerMain {
 
         switch (choice) {
             case 1:
-
+                displayLessonLists();
                 break;
             case 2:
                 showTopicMenu();
