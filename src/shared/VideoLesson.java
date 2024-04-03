@@ -1,10 +1,10 @@
 package shared;
 
 public class VideoLesson {
-    private int lessonID, topicID, lessonNumber, maxScore, passingScore;
-    private String videoLink, lessonTitle, lessonDescription;
+    private int lessonNumber, maxScore, passingScore;
+    private String lessonID, topicID, videoLink, lessonTitle, lessonDescription;
 
-    public VideoLesson(int lessonID, int topicID, int lessonNumber, int maxScore, int passingScore, String videoLink, String lessonTitle, String lessonDescription){
+    public VideoLesson(String lessonID, String topicID, int lessonNumber, int maxScore, int passingScore, String videoLink, String lessonTitle, String lessonDescription){
         this.lessonID = lessonID;
         this.topicID = topicID;
         this.lessonNumber = lessonNumber;
@@ -15,11 +15,12 @@ public class VideoLesson {
         this.lessonDescription = lessonDescription;
     }
 
-    public int getLessonID() {
+
+    public String getLessonID() {
         return lessonID;
     }
 
-    public int getTopicID() {
+    public String getTopicID() {
         return topicID;
     }
 
@@ -47,11 +48,11 @@ public class VideoLesson {
         return lessonDescription;
     }
 
-    public void setLessonID(int lessonID) {
+    public void setLessonID(String lessonID) {
         this.lessonID = lessonID;
     }
 
-    public void setTopicID(int topicID) {
+    public void setTopicID(String topicID) {
         this.topicID = topicID;
     }
 

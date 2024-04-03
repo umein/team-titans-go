@@ -84,9 +84,13 @@ public class LearnerMain {
             String input = scanner.nextLine();
             if (input.equals("1")) {
                 showMainMenu();
+            } else {
+                System.out.println("Invalid choice. Please try again.");
+                viewUserProfile(userID);
             }
         } else {
             System.out.println("User not found. Please enter a valid User ID.");
+            showMainMenu();
         }
     }
 

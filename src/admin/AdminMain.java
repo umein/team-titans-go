@@ -2,6 +2,7 @@ package admin;
 
 import shared.DatabaseConnection;
 import shared.Topic;
+import shared.VideoLesson;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -109,6 +110,7 @@ public class AdminMain {
             e.printStackTrace();
         }
     }
+
     private void printDescription(String description, String indent) {
         String[] words = description.split("\\s+");
         StringBuilder line = new StringBuilder(indent + "- ");
@@ -127,12 +129,62 @@ public class AdminMain {
         }
     }
 
-    /**
-     * METHOD PARAMETERS/RETURN TYPE ARE EDITABLE
-     */
     public void displayLessons(Topic topic){
-        // CODE FOR DISPLAY LESSONS FROM SQL
-        lessonSubMenu();
+        System.out.println("Lessons for " + topic.getTopicTitle() + ": ");
+        try {
+            String sql = "SELECT * FROM VideoLesson WHERE topicID = ?";
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, topic.getTopicID());
+            ResultSet resultSet = statement.executeQuery();
+            List<VideoLesson> lessons = new ArrayList<>();
+            int index = 1;
+            while (resultSet.next()) {
+                VideoLesson lesson = new VideoLesson(
+                        resultSet.getString("lessonID"),
+                        resultSet.getString("topicID"),
+                        resultSet.getInt("lessonNumber"),
+                        resultSet.getInt("maxScore"),
+                        resultSet.getInt("passingScore"),
+                        resultSet.getString("videoLink"),
+                        resultSet.getString("lessonTitle"),
+                        resultSet.getString("lessonDescription")
+                );
+
+                lessons.add(lesson);
+                String lessonIndex = index + ". ";
+                System.out.printf("%-3s%-30s\n", lessonIndex, lesson.getLessonTitle());
+                printDescription(lesson.getLessonDescription(), "   ");
+                index++;
+            }
+            resultSet.close();
+
+            int maxIndex = index;
+            System.out.println(maxIndex + ". Back");
+            System.out.println((maxIndex + 1) + ". Go Back to Main Menu");
+            System.out.print("Enter your choice: ");
+
+            int lessonChoice;
+            try {
+                lessonChoice = Integer.parseInt(scanner.nextLine());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid choice.");
+                displayLessons(topic);
+                return;
+            }
+
+            if (lessonChoice == maxIndex) {
+                displayTopics();
+            } else if (lessonChoice == maxIndex + 1) {
+                showMainMenu();
+            } else if (lessonChoice > 0 && lessonChoice < maxIndex) {
+                lessonSubMenu();
+            } else {
+                System.out.println("Invalid choice.");
+                displayLessons(topic);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     /**
