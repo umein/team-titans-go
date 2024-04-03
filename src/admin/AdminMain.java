@@ -1,11 +1,14 @@
 package admin;
 
 import shared.DatabaseConnection;
+import shared.Topic;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class AdminMain {
@@ -23,14 +26,13 @@ public class AdminMain {
     }
 
     public void run(){
-        lessonSubMenu();
-
+        System.out.println("\nWelcome to ADAL!");
+        showMainMenu();
     }
 
     public void showMainMenu(){
 
         while(true) {
-            System.out.println("\nWelcome to ADAL!");
             System.out.println("Main Menu:");
             System.out.println("[1] Search Topic \n[2] Show Topics \n[3] Exit");
             System.out.print("Enter you choice: ");
@@ -49,7 +51,7 @@ public class AdminMain {
                     // METHOD CALL FOR SEARCH TOPIC
                     break;
                 case 2:
-                    // METHOD CALL TO DISPLAY TOPICS
+                    displayTopics();
                     break;
                 case 3:
                     System.out.println("Thanks for using ADAL!");
@@ -61,19 +63,74 @@ public class AdminMain {
         }
     }
 
-
-    /**
-     * METHOD PARAMETERS/RETURN TYPE ARE EDITABLE
-     */
     public void displayTopics(){
-        // CODE FOR DISPLAY TOPICS FROM SQL
-        displayLessons();
+        System.out.println("\nTopics: ");
+        try {
+            String sql = "SELECT * FROM Topic";
+            PreparedStatement statement = connection.prepareStatement(sql);
+            ResultSet resultSet = statement.executeQuery();
+            int index = 1;
+            List<Topic> topics = new ArrayList<>();
+            while (resultSet.next()) {
+                Topic topic = new Topic(
+                        resultSet.getString("topicID"),
+                        resultSet.getString("topicTitle"),
+                        resultSet.getString("topicDescription"),
+                        resultSet.getInt("topicNumber")
+                );
+                topics.add(topic);
+                System.out.println(index++ + ". " + topic.getTopicTitle());
+                printDescription(topic.getTopicDescription(), "   ");
+            }
+            resultSet.close();
+
+            System.out.println("Press 0 to go back");
+
+            int topicChoice;
+            try {
+                System.out.print("Enter your choice: ");
+                topicChoice = Integer.parseInt(scanner.nextLine());
+                System.out.println();
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid choice.");
+                displayTopics();
+                return;
+            }
+
+            if (topicChoice == 0) {
+                showMainMenu();
+            } else if (topicChoice > 0 && topicChoice <= topics.size()) {
+                displayLessons(topics.get(topicChoice - 1));
+            } else {
+                System.out.println("Invalid choice.");
+                displayTopics();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    private void printDescription(String description, String indent) {
+        String[] words = description.split("\\s+");
+        StringBuilder line = new StringBuilder(indent + "- ");
+        int wordCount = 0;
+        for (String word : words) {
+            line.append(word).append(" ");
+            wordCount++;
+            if (wordCount >= 8) {
+                System.out.println(line);
+                line = new StringBuilder(indent);
+                wordCount = 0;
+            }
+        }
+        if (wordCount > 0) {
+            System.out.println(line);
+        }
     }
 
     /**
      * METHOD PARAMETERS/RETURN TYPE ARE EDITABLE
      */
-    public void displayLessons(){
+    public void displayLessons(Topic topic){
         // CODE FOR DISPLAY LESSONS FROM SQL
         lessonSubMenu();
     }
@@ -107,7 +164,7 @@ public class AdminMain {
                 manageQuestionsMenu();
                break;
             case 4:
-                displayLessons();
+                //displayLessons
                 break;
             case 5:
                 showMainMenu();
@@ -174,7 +231,7 @@ public class AdminMain {
                     }
                     break;
                 case 2:
-                    lessonSubMenu();
+                    //lessonSubMenu
                     break;
                 default:
                     System.out.println("Invalid");

@@ -15,6 +15,12 @@ public class Topic {
     private final String topicID;
 
     /**
+     * The title of the topic
+     */
+    private String topicTitle;
+
+
+    /**
      * The description of the topic.
      */
     private String topicDescription;
@@ -28,11 +34,13 @@ public class Topic {
      * Constructs a new Topic with the specified ID, description, and number.
      *
      * @param topicID          the unique identifier for the topic
+     * @param topicTitle       the title of the topic
      * @param topicDescription the description of the topic
      * @param topicNumber      the number associated with the topic
      */
-    public Topic(String topicID, String topicDescription, int topicNumber) {
+    public Topic(String topicID, String topicTitle, String topicDescription, int topicNumber) {
         this.topicID = topicID;
+        this.topicTitle = topicTitle;
         this.topicDescription = topicDescription;
         this.topicNumber = topicNumber;
     }
@@ -44,6 +52,15 @@ public class Topic {
      */
     public String getTopicID() {
         return topicID;
+    }
+
+    /**
+     * Returns the title of the topic.
+     *
+     * @return the title of the topic
+     */
+    public String getTopicTitle() {
+        return topicTitle;
     }
 
     /**
@@ -94,7 +111,7 @@ public class Topic {
         if (this == object) return true;
         if (object == null || getClass() != object.getClass()) return false;
         Topic topic = (Topic) object;
-        return topicNumber == topic.topicNumber && Objects.equals(topicID, topic.topicID) && Objects.equals(topicDescription, topic.topicDescription);
+        return topicNumber == topic.topicNumber && Objects.equals(topicID, topic.topicID) && Objects.equals(topicTitle, topic.topicTitle) && Objects.equals(topicDescription, topic.topicDescription);
     }
 
     /**
