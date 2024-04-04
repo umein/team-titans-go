@@ -1,11 +1,9 @@
 package learner;
 
-import com.mysql.cj.protocol.Resultset;
 import shared.DatabaseConnection;
 import shared.Topic;
 import shared.User;
 
-import javax.xml.transform.Result;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -68,18 +66,14 @@ public class LearnerMain {
             }
 
             switch (choice) {
-                case 1:
-                    showTopicMenu();
-                    break;
-                case 2:
-                    viewUserProfile(user);
-                    break;
-                case 3:
+                case 1 -> showTopicMenu();
+                case 2 -> viewUserProfile(user);
+                case 3 -> {
                     System.out.println("Thanks for using ADAL!");
                     System.out.println("Exiting the program...");
                     System.exit(0);
-                default:
-                    System.out.println("Invalid choice. Please try again");
+                }
+                default -> System.out.println("Invalid choice. Please try again");
             }
         }
     }
@@ -240,17 +234,10 @@ public class LearnerMain {
 
                 int choice = scanner.nextInt();
                 switch (choice) {
-                    case 1:
-                        showLessons(selectedTopic);
-                        break;
-                    case 2:
-                        showTopicMenu();
-                        break;
-                    case 3:
-                        showMainMenu();
-                        break;
-                    default:
-                        System.out.println("Invalid Option");
+                    case 1 -> showLessons(selectedTopic);
+                    case 2 -> showTopicMenu();
+                    case 3 -> showMainMenu();
+                    default -> System.out.println("Invalid Option");
                 }
             } else {
                 System.out.println("Invalid index. Please select a valid index.");

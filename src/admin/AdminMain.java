@@ -1,6 +1,7 @@
 package admin;
 
 import shared.DatabaseConnection;
+import shared.Question;
 import shared.Topic;
 import shared.VideoLesson;
 
@@ -21,19 +22,19 @@ public class AdminMain {
 
         try {
             program.run();
-        } catch (Exception ex){
+        } catch (Exception ex) {
             ex.printStackTrace();
         }
     }
 
-    public void run(){
+    public void run() {
         System.out.println("\nWelcome to ADAL!");
         showMainMenu();
     }
 
-    public void showMainMenu(){
+    public void showMainMenu() {
 
-        while(true) {
+        while (true) {
             System.out.println("Main Menu:");
             System.out.println("[1] Search Topic \n[2] Show Topics \n[3] Exit");
             System.out.print("Enter you choice: ");
@@ -42,7 +43,7 @@ public class AdminMain {
 
             try {
                 choice = Integer.parseInt(scanner.nextLine());
-            } catch (NumberFormatException nfe){
+            } catch (NumberFormatException nfe) {
                 System.out.println("Make sure to enter a valid number.");
                 showMainMenu();
             }
@@ -64,7 +65,7 @@ public class AdminMain {
         }
     }
 
-    public void displayTopics(){
+    public void displayTopics() {
         System.out.println("\nTopics: ");
         try {
             String sql = "SELECT * FROM Topic";
@@ -129,7 +130,7 @@ public class AdminMain {
         }
     }
 
-    public void displayLessons(Topic topic){
+    public void displayLessons(Topic topic) {
         System.out.println("Lessons for " + topic.getTopicTitle() + ": ");
         try {
             String sql = "SELECT * FROM VideoLesson WHERE topicID = ?";
@@ -190,7 +191,7 @@ public class AdminMain {
     /**
      * TO ADD VIDEOLESSON PARAMETER SINCE WALA PA NAMAN REF CLASS
      */
-    public void lessonSubMenu(Topic topic, VideoLesson lesson){
+    public void lessonSubMenu(Topic topic, VideoLesson lesson) {
         System.out.println("\n" + lesson.getLessonTitle());
         System.out.println("[1] View Assessment \n[2] View Assessment Results \n[3] Manage Questions " +
                 "\n[4] Back \n[5] Go Back To Main Menu");
@@ -199,7 +200,7 @@ public class AdminMain {
         int choice = 0;
         try {
             choice = Integer.parseInt(scanner.nextLine());
-        } catch (NumberFormatException nfe){
+        } catch (NumberFormatException nfe) {
             System.out.println("Make sure to enter a valid number.");
             lessonSubMenu(topic, lesson);
         }
@@ -213,7 +214,7 @@ public class AdminMain {
                 break;
             case 3:
                 manageQuestionsMenu(topic, lesson);
-               break;
+                break;
             case 4:
                 displayLessons(topic);
                 break;
@@ -281,7 +282,7 @@ public class AdminMain {
             int choice = 0;
             try {
                 choice = Integer.parseInt(scanner.nextLine());
-            }  catch (NumberFormatException e) {
+            } catch (NumberFormatException e) {
                 System.out.println("Make sure to enter a valid number.");
             }
 
@@ -327,7 +328,7 @@ public class AdminMain {
 
     }
 
-    public void manageQuestionsMenu(Topic topic, VideoLesson lesson){
+    public void manageQuestionsMenu(Topic topic, VideoLesson lesson) {
         System.out.println("\nManage Questions");
         System.out.println("[1] Add Question \n[2] Edit Question \n[3] Delete Question " +
                 "\n[4] Back \n[5] Go Back to Topic Menu \n[6] Go Back to Main Menu");
@@ -336,7 +337,7 @@ public class AdminMain {
         int choice = 0;
         try {
             choice = Integer.parseInt(scanner.nextLine());
-        } catch (NumberFormatException nfe){
+        } catch (NumberFormatException nfe) {
             System.out.println("Make sure to enter a valid number.");
             manageQuestionsMenu(topic, lesson);
         }
@@ -349,7 +350,8 @@ public class AdminMain {
                 // METHOD CALL TO EDIT QUESTION
                 break;
             case 3:
-                // METHOD CALL TO DELETE QUESTION
+                List<Integer> indexesToDelete = getIndexesToDelete();
+                deleteTable(lesson.getLessonID(), indexesToDelete);
                 break;
             case 4:
                 lessonSubMenu(topic, lesson);
@@ -363,8 +365,76 @@ public class AdminMain {
             default:
                 System.out.println("Invalid choice. Please try again");
         }
-
-
     }
 
+    public void deleteTable(String lessonID, List<Integer> indexesToDelete) {
+        try {
+            String selectQuery = "SELECT * FROM question WHERE lessonID = ?";
+            String deleteQuery = "DELETE FROM question WHERE questionID = ?";
+
+            PreparedStatement selectPs = connection.prepareStatement(selectQuery);
+            selectPs.setString(1, lessonID);
+            ResultSet rs = selectPs.executeQuery();
+
+            List<Question> questions = new ArrayList<>();
+
+            while (rs.next()) {
+                Question question = new Question(
+                        rs.getString("questionID"),
+                        rs.getString("lessonID"),
+                        rs.getString("question"),
+                        rs.getString("option1"),
+                        rs.getString("option2"),
+                        rs.getString("option3"),
+                        rs.getString("option4"),
+                        rs.getString("correctAnswer")
+                );
+                questions.add(question);
+            }
+            System.out.println("Existing questions:");
+            for (int i = 0; i < questions.size(); i++) {
+                System.out.println((i + 1) + ". " + questions.get(i).getQuestion());
+            }
+
+            PreparedStatement deletePs = connection.prepareStatement(deleteQuery);
+            for (int index : indexesToDelete) {
+                if (index >= 1 && index <= questions.size()) {
+                    String questionID = questions.get(index - 1).getQuestionID();
+                    deletePs.setString(1, questionID);
+                    deletePs.executeUpdate();
+                    questions.remove(index - 1);
+                } else {
+                    System.out.println("Index " + index + " is out of range.");
+                }
+            }
+            System.out.println("Remaining questions after deletion:");
+            for (int i = 0; i < questions.size(); i++) {
+                System.out.println((i + 1) + ". " + questions.get(i).getQuestion());
+            }
+
+            rs.close();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static List<Integer> getIndexesToDelete() {
+        List<Integer> indexesToDelete = new ArrayList<>();
+        Scanner scanner = new Scanner(System.in);
+
+        System.out.println("Enter indexes to delete (comma-separated, e.g., 1,3,5):");
+        String input = scanner.nextLine();
+
+        String[] indexesArray = input.split(",");
+        for (String indexString : indexesArray) {
+            try {
+                int index = Integer.parseInt(indexString.trim());
+                indexesToDelete.add(index);
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid index: " + indexString);
+            }
+        }
+
+        return indexesToDelete;
+    }
 }
