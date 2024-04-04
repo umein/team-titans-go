@@ -1,12 +1,17 @@
 package learner;
 
+import com.mysql.cj.protocol.Resultset;
 import shared.DatabaseConnection;
+import shared.Topic;
 import shared.User;
 
+import javax.xml.transform.Result;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class LearnerMain {
@@ -161,52 +166,113 @@ public class LearnerMain {
         }
 
         switch (choice) {
-            case 1:
-                // METHOD CALL FOR SEARCH TOPIC
+            case 1 -> {
+                System.out.print("Enter topic to search: ");
+                String searchTopic = scanner.nextLine();
+                searchTopic(searchTopic);
                 break;
-            case 2:
+            }
+            case 2 -> {
                 displayTopicLists();
                 break;
-            case 3:
+            }
+
+            case 3 -> {
                 showMainMenu();
                 break;
-            default:
-                System.out.println("Invalid choice. Please try again");
+            }
+            default -> System.out.println("Invalid choice. Please try again");
+        }
+    }
+    public void searchTopic(String searchTopic) {
+        Connection connection;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            connection = DatabaseConnection.getConnection();
+
+            String sqlQuery = "SELECT * FROM topic WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?)";
+            assert connection != null;
+            preparedStatement = connection.prepareStatement(sqlQuery);
+            preparedStatement.setString(1, "%" + searchTopic + "%");
+            resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                String topicTitle = resultSet.getString("topicTitle");
+                System.out.println("Matching lesson titles: " + topicTitle);
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
 
     public void displayTopicLists() {
-        // CODE FOR DISPLAY TOPICS FROM SQL
-        showTopicSubMenu();
+        try {
+            String query = "SELECT * FROM Topic";
+            PreparedStatement ps = connection.prepareStatement(query);
+            ResultSet resultSet = ps.executeQuery();
+            int index = 1;
+            List<Topic> topics = new ArrayList<>();
+            while (resultSet.next()) {
+                Topic topic = new Topic(
+                        resultSet.getString("topicID"),
+                        resultSet.getString("topicTitle"),
+                        resultSet.getString("topicDescription"),
+                        resultSet.getInt("topicNumber")
+                );
+                topics.add(topic);
+                System.out.println(index++ + ". " + topic.getTopicTitle());
+            }
+            resultSet.close();
+
+            System.out.println("Enter the index of the topic you want to select:");
+            Scanner scanner = new Scanner(System.in);
+            int selectedTopicIndex = scanner.nextInt();
+            if (selectedTopicIndex >= 1 && selectedTopicIndex <= topics.size()) {
+                Topic selectedTopic = topics.get(selectedTopicIndex - 1);
+                System.out.println("You selected: " + selectedTopic.getTopicTitle());
+                System.out.println("[1] Show Lessons");
+                System.out.println("[2] Back to Topic Menu");
+                System.out.println("[3] Go Back to Main Menu");
+                System.out.println("Enter your choice:");
+
+                int choice = scanner.nextInt();
+                switch (choice) {
+                    case 1:
+                        showLessons(selectedTopic);
+                        break;
+                    case 2:
+                        showTopicMenu();
+                        break;
+                    case 3:
+                        showMainMenu();
+                        break;
+                    default:
+                        System.out.println("Invalid Option");
+                }
+            } else {
+                System.out.println("Invalid index. Please select a valid index.");
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    public void showTopicSubMenu() {
-        System.out.println("\ntopic.getTitle()");
-        System.out.println("[1] Show Lessons \n[2] Back \n [3] Go Back to Main Menu ");
-        System.out.println("Enter your choice: ");
+    private void showLessons(Topic selectedTopic) throws SQLException {
+        String videoQuery = "SELECT lessonID, lessonTitle FROM videolesson WHERE topicID = ?";
+        PreparedStatement videoPS = connection.prepareStatement(videoQuery);
+        videoPS.setString(1, selectedTopic.getTopicID());
+        ResultSet videoResultSet = videoPS.executeQuery();
 
-        int choice = 0;
-
-        try {
-            choice = Integer.parseInt(scanner.nextLine());
-        } catch (NumberFormatException nfe) {
-            System.out.println("Make sure to enter a valid number.");
-            showTopicSubMenu();
+        System.out.println("Lessons for topic " + selectedTopic.getTopicTitle() + ":");
+        while (videoResultSet.next()) {
+            String lessonID = videoResultSet.getString("lessonID");
+            String lessonTitle = videoResultSet.getString("lessonTitle");
+            System.out.println("ID: " + lessonID + ", Title: " + lessonTitle);
         }
-
-        switch (choice) {
-            case 1:
-                displayLessonLists();
-                break;
-            case 2:
-                showTopicMenu();
-                break;
-            case 3:
-                showMainMenu();
-                break;
-            default:
-                System.out.println("Invalid choice. Please try again");
-        }
+        videoResultSet.close();
     }
 
     public void displayLessonLists() {
@@ -233,7 +299,7 @@ public class LearnerMain {
                 // METHOD CALL FOR VIDEO LESSON
                 break;
             case 2:
-                showTopicSubMenu();
+                // showTopicSubMenu();
                 break;
             default:
                 System.out.println("Invalid choice. Please try again");
