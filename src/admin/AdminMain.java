@@ -177,7 +177,7 @@ public class AdminMain {
             } else if (lessonChoice == maxIndex + 1) {
                 showMainMenu();
             } else if (lessonChoice > 0 && lessonChoice < maxIndex) {
-                lessonSubMenu();
+                lessonSubMenu(topic, lessons.get(--lessonChoice));
             } else {
                 System.out.println("Invalid choice.");
                 displayLessons(topic);
@@ -190,9 +190,9 @@ public class AdminMain {
     /**
      * TO ADD VIDEOLESSON PARAMETER SINCE WALA PA NAMAN REF CLASS
      */
-    public void lessonSubMenu(){
-        System.out.println("\nlesson.getTitle()");
-        System.out.println("[1] View Attempt \n[2] View Attempt Result \n[3] Manage Questions " +
+    public void lessonSubMenu(Topic topic, VideoLesson lesson){
+        System.out.println("\n" + lesson.getLessonTitle());
+        System.out.println("[1] View Assessment \n[2] View Assessment Results \n[3] Manage Questions " +
                 "\n[4] Back \n[5] Go Back To Main Menu");
         System.out.print("Enter your choice: ");
 
@@ -201,7 +201,7 @@ public class AdminMain {
             choice = Integer.parseInt(scanner.nextLine());
         } catch (NumberFormatException nfe){
             System.out.println("Make sure to enter a valid number.");
-            lessonSubMenu();
+            lessonSubMenu(topic, lesson);
         }
 
         switch (choice) {
@@ -209,14 +209,13 @@ public class AdminMain {
                 // METHOD CALL TO VIEW ASSESSMENT
                 break;
             case 2:
-                // METHOD CALL TO VIEW ASSESSMENT RESULTS
-                viewAssessmentResult();
+                viewAssessmentResult(topic, lesson);
                 break;
             case 3:
-                manageQuestionsMenu();
+                manageQuestionsMenu(topic, lesson);
                break;
             case 4:
-                //displayLessons
+                displayLessons(topic);
                 break;
             case 5:
                 showMainMenu();
@@ -226,19 +225,54 @@ public class AdminMain {
         }
     }
 
-    public void viewAssessmentResult() {
-        // displays the user assessment results
-        //
+    public void viewAssessmentResult(Topic topic, VideoLesson lesson) {
 
-        // Allows the user to search for an assessment result
-        //
-        searchAssessmentResult();
+        System.out.println("\nAssessment Results of " + lesson.getLessonTitle());
+
+        try {
+            PreparedStatement avgStatement = connection.prepareStatement("SELECT AVG(score) as average FROM ATTEMPT " +
+                    "WHERE lessonID = ?");
+            avgStatement.setString(1, lesson.getLessonID());
+            ResultSet average = avgStatement.executeQuery();
+
+            if (average.next()) {
+                System.out.println("Average Assessment Score: " + average.getDouble("average"));
+            } else {
+                System.out.println("No assessment scores found for this lesson.");
+            }
+
+
+            System.out.println("\nHighest to Lowest Attempt Scores ");
+            PreparedStatement allStatement = connection.prepareStatement(
+                    "SELECT u.userName, a.* FROM ATTEMPT a " +
+                            "JOIN USER u ON a.userID = u.userID " +
+                            "WHERE a.lessonID = ? ORDER BY a.score DESC");
+
+            allStatement.setString(1, lesson.getLessonID());
+            ResultSet allSet = allStatement.executeQuery();
+
+            System.out.printf("%-10s%-25s%-40s%-5s%n", "User ID", "Username", "Date Taken", "Score");
+
+            while (allSet.next()) {
+                System.out.printf("%-10d%-25s%-40s%-5d%n", allSet.getInt("userID"), allSet.getString("username"),
+                        allSet.getString("dateTaken"), allSet.getInt("score"));
+            }
+
+
+        } catch (SQLException sqlException) {
+            System.err.println("Error caught: " + sqlException.getMessage());
+            sqlException.printStackTrace();
+            System.out.println("Exiting the program...");
+            System.exit(0);
+        }
+
+        searchAssessmentResult(topic, lesson);
     }
 
     /**
      * TO BE REVIEWED
      */
-    public static void searchAssessmentResult() {
+    public void searchAssessmentResult(Topic topic, VideoLesson lesson) {
 
         while (true) {
             System.out.println("Press 1 to Search Assessment Result... \nPress 2 to Go Back...");
@@ -283,7 +317,7 @@ public class AdminMain {
                     }
                     break;
                 case 2:
-                    //lessonSubMenu
+                    lessonSubMenu(topic, lesson);
                     break;
                 default:
                     System.out.println("Invalid");
@@ -293,7 +327,7 @@ public class AdminMain {
 
     }
 
-    public void manageQuestionsMenu(){
+    public void manageQuestionsMenu(Topic topic, VideoLesson lesson){
         System.out.println("\nManage Questions");
         System.out.println("[1] Add Question \n[2] Edit Question \n[3] Delete Question " +
                 "\n[4] Back \n[5] Go Back to Topic Menu \n[6] Go Back to Main Menu");
@@ -304,7 +338,7 @@ public class AdminMain {
             choice = Integer.parseInt(scanner.nextLine());
         } catch (NumberFormatException nfe){
             System.out.println("Make sure to enter a valid number.");
-            manageQuestionsMenu();
+            manageQuestionsMenu(topic, lesson);
         }
 
         switch (choice) {
@@ -318,7 +352,7 @@ public class AdminMain {
                 // METHOD CALL TO DELETE QUESTION
                 break;
             case 4:
-                lessonSubMenu();
+                lessonSubMenu(topic, lesson);
                 break;
             case 5:
                 displayTopics();

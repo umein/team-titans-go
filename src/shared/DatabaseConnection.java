@@ -5,7 +5,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DatabaseConnection {
-    private static final String DB_NAME = "adalf"; // Specify database name
+    private static final String DB_NAME = "adal"; // Specify database name
     private static final String JDBC_URL = "jdbc:mysql://localhost:3306/" + DB_NAME;
     private static final String userName = "root";
     private static final String password = "";
