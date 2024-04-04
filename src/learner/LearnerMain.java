@@ -12,7 +12,6 @@ import java.util.Scanner;
 public class LearnerMain {
     static Scanner scanner = new Scanner(System.in);
     static Connection connection = DatabaseConnection.getConnection();
-    private String userID = "";
 
     public static void main(String[] args) {
         LearnerMain program = new LearnerMain();
@@ -31,10 +30,23 @@ public class LearnerMain {
     public void showMainMenu() {
 
         while (true) {
-            if (userID.isEmpty()) {
-                System.out.println("\nWelcome to ADAL!");
-                System.out.println("Enter User ID: ");
-                userID = scanner.nextLine();
+            String userIDString;
+            User user = new User();
+            System.out.println("\nWelcome to ADAL!");
+            System.out.print("Enter User ID: ");
+            try {
+                userIDString = scanner.nextLine();
+                int userID = Integer.parseInt(userIDString);
+                user = getUser(userID);
+                if (user.getUsername() == null){
+                    throw new NullPointerException();
+                }
+            } catch (NullPointerException nullPointerException){
+                System.out.println("User ID is not existing. \nTry again with a valid user ID.");
+                showMainMenu();
+            } catch (NumberFormatException nfe) {
+                System.out.println("User ID is an integer. \nMake sure to enter the correct numbers.");
+                showMainMenu();
             }
 
             System.out.println("Main Menu: ");
@@ -55,7 +67,7 @@ public class LearnerMain {
                     showTopicMenu();
                     break;
                 case 2:
-                    viewUserProfile(userID);
+                    viewUserProfile(user);
                     break;
                 case 3:
                     System.out.println("Thanks for using ADAL!");
@@ -67,8 +79,7 @@ public class LearnerMain {
         }
     }
 
-    public void viewUserProfile(String userID) {
-        User user = getUserProfile(userID);
+    public void viewUserProfile(User user) {
         if (user != null) {
             System.out.println("\nUSER PROFILE");
             System.out.println("Name: " + user.getFirstName() + " " + user.getLastName());
@@ -77,24 +88,20 @@ public class LearnerMain {
             System.out.println("Contact Number: " + user.getContactNumber());
             System.out.println("User Type: " + user.getUserType());
 
-            displayProgressTracker(userID);
+            displayProgressTracker(user.getUserID());
 
             System.out.println();
             System.out.println("Press 1 to Go Back...");
             String input = scanner.nextLine();
             if (input.equals("1")) {
                 showMainMenu();
-            } else {
-                System.out.println("Invalid choice. Please try again.");
-                viewUserProfile(userID);
             }
         } else {
             System.out.println("User not found. Please enter a valid User ID.");
-            showMainMenu();
         }
     }
 
-    private User getUserProfile(String userID) {
+    private User getUser(int userID) {
         String sql = "SELECT * FROM User WHERE userID = ?";
         try {
             PreparedStatement statement = connection.prepareStatement(sql);
@@ -102,14 +109,14 @@ public class LearnerMain {
             ResultSet resultSet = statement.executeQuery();
             if (resultSet.next()) {
                 return new User(
-                        resultSet.getString("userID"),
+                        resultSet.getInt("userID"),
                         resultSet.getString("username"),
                         resultSet.getString("email"),
                         resultSet.getString("lastName"),
                         resultSet.getString("firstName"),
                         resultSet.getString("password"),
-                        resultSet.getInt("contactNumber"),
-                        resultSet.getString("userType")
+                        resultSet.getString("userType"),
+                        resultSet.getInt("contactNumber")
                 );
             }
         } catch (SQLException e) {
@@ -118,7 +125,7 @@ public class LearnerMain {
         return null;
     }
 
-    private void displayProgressTracker(String userID) {
+    private void displayProgressTracker(int userID) {
         System.out.println("\nProgress Tracker: ");
         String sql = "SELECT p.progressID, t.topicTitle, p.progressPercentage " +
                 "FROM PROGRESS p " +
@@ -126,7 +133,7 @@ public class LearnerMain {
                 "WHERE p.userID = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, userID);
+            statement.setString(1, String.valueOf(userID));
             try (ResultSet resultSet = statement.executeQuery()) {
                 char tracker = 'a';
                 while (resultSet.next()) {
