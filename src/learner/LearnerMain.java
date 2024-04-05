@@ -3,6 +3,7 @@ package learner;
 import shared.DatabaseConnection;
 import shared.Topic;
 import shared.User;
+import shared.VideoLesson;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -262,9 +263,93 @@ public class LearnerMain {
         videoResultSet.close();
     }
 
-    public void displayLessonLists() {
+    public void displayLessonLists(Topic topic, User user) {
         // CODE FOR DISPLAY LESSONS FROM SQL
+
+        /**
+         * Incomplete, waiting for the read
+         */
+        // Validation for choosing an unfinished lesson
+        //
+        System.out.println("Lessons for " + topic.getTopicTitle() + ": ");
+            int lessonChoice;
+            try {
+                lessonChoice = Integer.parseInt(scanner.nextLine());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid choice.");
+                showLessons(topic);
+                return;
+            }
+
+            if (lessonChoice == maxIndex) {
+                displayTopicLists();
+            } else if (lessonChoice == maxIndex + 1) {
+                showMainMenu();
+            } else if (lessonChoice > 0 && lessonChoice < maxIndex) {
+
+                // Check if the current topic is completed
+                //
+                if (isTopicCompleted(topic, user)) {
+
+                    // If completed, proceed to the lesson submenu
+                    //
+                    showLessonSubMenu();
+                } else {
+                    System.out.println("Please complete the current topic before moving to another one.");
+                    showLessons(topic);
+                }
+            } else {
+                System.out.println("Invalid choice.");
+                showLessons(topic);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         showLessonSubMenu();
+    }
+
+    private boolean isTopicCompleted(Topic topic, User user) {
+        try {
+            String sql = "SELECT * FROM VIDEO_LESSON WHERE topicID = ?";
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, topic.getTopicID());
+            ResultSet resultSet = statement.executeQuery();
+
+            while (resultSet.next()) {
+                String lessonID = resultSet.getString("lessonID");
+                if (!isLessonCompleted(lessonID, user.getUserID())) {
+                    return false;
+                }
+            }
+            resultSet.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false; // Return false if an error occurs
+        }
+
+        // If all lessons are completed, return true
+        //
+        return true;
+    }
+
+    private boolean isLessonCompleted(String lessonID, int userID) {
+        try {
+            String sql = "SELECT * FROM ATTEMPT WHERE lessonID = ? AND userID = ?";
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, lessonID);
+            statement.setInt(2, userID);
+            ResultSet resultSet = statement.executeQuery();
+
+            // If there is at least one attempt for the lesson, return true
+            //
+            if (resultSet.next()) {
+                return true;
+            }
+            resultSet.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
     }
 
     public void showLessonSubMenu() {
