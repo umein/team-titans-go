@@ -1,4 +1,4 @@
-package shared;
+package shared.references;
 
 public class VideoLesson {
     private int lessonNumber, maxScore, passingScore;

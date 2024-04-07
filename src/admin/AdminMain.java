@@ -1,9 +1,9 @@
 package admin;
 
-import shared.DatabaseConnection;
-import shared.Question;
-import shared.Topic;
-import shared.VideoLesson;
+import shared.db.DatabaseConnection;
+import shared.references.Question;
+import shared.references.Topic;
+import shared.references.VideoLesson;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -51,6 +51,7 @@ public class AdminMain {
             switch (choice) {
                 case 1:
                     // METHOD CALL FOR SEARCH TOPIC
+                    search(input("Enter topic title: "));
                     break;
                 case 2:
                     displayTopics();
@@ -188,9 +189,7 @@ public class AdminMain {
         }
     }
 
-    /**
-     * TO ADD VIDEOLESSON PARAMETER SINCE WALA PA NAMAN REF CLASS
-     */
+
     public void lessonSubMenu(Topic topic, VideoLesson lesson) {
         System.out.println("\n" + lesson.getLessonTitle());
         System.out.println("[1] View Assessment \n[2] View Assessment Results \n[3] Manage Questions " +
@@ -270,9 +269,6 @@ public class AdminMain {
         searchAssessmentResult(topic, lesson);
     }
 
-    /**
-     * TO BE REVIEWED
-     */
     public void searchAssessmentResult(Topic topic, VideoLesson lesson) {
 
         while (true) {
@@ -436,5 +432,44 @@ public class AdminMain {
         }
 
         return indexesToDelete;
+    }
+    private void search(String keyword){
+        Connection connection;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            connection = DatabaseConnection.getConnection();
+
+            String sqlQuery = "SELECT * FROM topic WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?)";
+            assert connection != null;
+            preparedStatement = connection.prepareStatement(sqlQuery);
+            preparedStatement.setString(1, "%" + keyword + "%");
+            resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                String topicTitle = resultSet.getString("topicTitle");
+                System.out.println("Matching lesson title: " + topicTitle);
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (resultSet != null) {
+                    resultSet.close();
+                }
+                if (preparedStatement != null) {
+                    preparedStatement.close();
+                }
+                DatabaseConnection.closeConnection();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+    private String input(String prompt){
+        System.out.print(prompt);
+        return scanner.nextLine();
     }
 }

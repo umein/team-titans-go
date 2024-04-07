@@ -1,6 +1,6 @@
 package learner;
 
-import shared.DatabaseConnection;
+import shared.db.DatabaseConnection;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;

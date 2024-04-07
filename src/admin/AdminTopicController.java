@@ -1,6 +1,6 @@
 package admin;
 
-import shared.DatabaseConnection;
+import shared.db.DatabaseConnection;
 
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
