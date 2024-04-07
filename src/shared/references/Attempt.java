@@ -1,34 +1,34 @@
 package shared.references;
 
 public class Attempt {
-    private String attempID;
+    private String attemptID;
     private int userID;
     private String lessonID;
     private String dateTaken;
     private int score;
 
     public Attempt() {
-        attempID = null;
+        attemptID = null;
         userID = 0;
         lessonID = null;
         dateTaken = null;
         score = 0;
     }
 
-    public Attempt(String attempID, int userID, String lessonID, String dateTaken, int score) {
-        this.attempID = attempID;
+    public Attempt(String attemptID, int userID, String lessonID, String dateTaken, int score) {
+        this.attemptID = attemptID;
         this.userID = userID;
         this.lessonID = lessonID;
         this.dateTaken = dateTaken;
         this.score = score;
     }
 
-    public String getAttempID() {
-        return attempID;
+    public String getAttemptID() {
+        return attemptID;
     }
 
-    public void setAttempID(String attempID) {
-        this.attempID = attempID;
+    public void setAttemptID(String attemptID) {
+        this.attemptID = attemptID;
     }
 
     public int getUserID() {
