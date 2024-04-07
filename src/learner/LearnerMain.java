@@ -15,6 +15,7 @@ import java.util.Scanner;
 public class LearnerMain {
     static Scanner scanner = new Scanner(System.in);
     static Connection connection = DatabaseConnection.getConnection();
+    User user = new User();
 
     public static void main(String[] args) {
         LearnerMain program = new LearnerMain();
@@ -34,17 +35,16 @@ public class LearnerMain {
 
         while (true) {
             String userIDString;
-            User user = new User();
             System.out.println("\nWelcome to ADAL!");
             System.out.print("Enter User ID: ");
             try {
                 userIDString = scanner.nextLine();
                 int userID = Integer.parseInt(userIDString);
                 user = getUser(userID);
-                if (user.getUsername() == null){
+                if (user.getUsername() == null) {
                     throw new NullPointerException();
                 }
-            } catch (NullPointerException nullPointerException){
+            } catch (NullPointerException nullPointerException) {
                 System.out.println("User ID is not existing. \nTry again with a valid user ID.");
                 showMainMenu();
             } catch (NumberFormatException nfe) {
@@ -153,7 +153,7 @@ public class LearnerMain {
         int choice = 0;
 
         try {
-         choice = Integer.parseInt(scanner.nextLine());
+            choice = Integer.parseInt(scanner.nextLine());
         } catch (NumberFormatException nfe) {
             System.out.println("Make sure to enter a valid number.");
             showTopicMenu();
@@ -178,6 +178,7 @@ public class LearnerMain {
             default -> System.out.println("Invalid choice. Please try again");
         }
     }
+
     public void searchTopic(String searchTopic) {
         Connection connection;
         PreparedStatement preparedStatement = null;
@@ -374,6 +375,30 @@ public class LearnerMain {
                 break;
             default:
                 System.out.println("Invalid choice. Please try again");
+        }
+    }
+
+    private void updateProgress() {
+        /*
+        Retrieve user progress from progress, after attempt update by.
+        Compute the increment by looking for the highest video lesson then
+        add to the progress if user passed.
+         */
+    }
+
+    private void validateProgress() {
+        /*
+        Retrieve from video lesson, group by topic id check the highest video lesson,
+        Retrieve user progress multiply to number of lessons in the topic, check if the result
+        is higher or lower than the next topic of the current progress.
+         */
+    }
+
+    private ResultSet executeQuery(String query) {
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            return statement.executeQuery();
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL Error occurred: " + e.getMessage());
         }
     }
 }
