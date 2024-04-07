@@ -663,6 +663,7 @@ public class LearnerMain {
 
     }
 
+
     public void failedMenu(Topic topic, VideoLesson lesson){
         System.out.println("[1] Rewatch Video \n[2] Retake Assessment \n[3] Go Back to Lesson Menu " +
                 "\n[4] Go Back to Topic Menu \n[5] Go Back to Main Menu");
