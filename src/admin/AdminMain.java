@@ -340,7 +340,7 @@ public class AdminMain {
 
         switch (choice) {
             case 1:
-                // METHOD CALL TO ADD QUESTION
+                addQuestion(lesson);
                 break;
             case 2:
                 // METHOD CALL TO EDIT QUESTION
@@ -362,6 +362,88 @@ public class AdminMain {
                 System.out.println("Invalid choice. Please try again");
         }
     }
+
+    public void addQuestion(VideoLesson lesson) {
+        Scanner scanner = new Scanner(System.in);
+        System.out.println("Enter the question:");
+        String question = scanner.nextLine();
+
+        if (isQuestionExists(lesson.getLessonID(), question)) {
+            System.out.println("Question already exists for this lesson.");
+            return;
+        }
+
+        System.out.println("Enter option 1:");
+        String option1 = scanner.nextLine();
+        System.out.println("Enter option 2:");
+        String option2 = scanner.nextLine();
+        System.out.println("Enter option 3:");
+        String option3 = scanner.nextLine();
+        System.out.println("Enter option 4:");
+        String option4 = scanner.nextLine();
+        System.out.println("Enter the correct answer (1-4):");
+        int correctAnswer = scanner.nextInt();
+
+        if (correctAnswer < 1 || correctAnswer > 4) {
+            System.out.println("Invalid correct answer.");
+            return;
+        }
+        String questionId = generateQuestionId(lesson);
+        String insertQuestionSql = "INSERT INTO QUESTION (questionID, lessonID, question, option1, option2, option3, option4, correctAnswer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement insertQuestionStatement = connection.prepareStatement(insertQuestionSql)) {
+            insertQuestionStatement.setString(1, questionId);
+            insertQuestionStatement.setString(2, lesson.getLessonID());
+            insertQuestionStatement.setString(3, question);
+            insertQuestionStatement.setString(4, option1);
+            insertQuestionStatement.setString(5, option2);
+            insertQuestionStatement.setString(6, option3);
+            insertQuestionStatement.setString(7, option4);
+            insertQuestionStatement.setInt(8, correctAnswer);
+            insertQuestionStatement.executeUpdate();
+
+            System.out.println("Question added successfully.");
+        } catch (SQLException e) {
+            System.err.println("Error adding question: " + e.getMessage());
+        }
+    }
+
+    private boolean isQuestionExists(String lessonID, String question) {
+        try {
+            String query = "SELECT COUNT(*) AS count FROM QUESTION WHERE lessonID = ? AND question = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(query);
+            preparedStatement.setString(1, lessonID);
+            preparedStatement.setString(2, question);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                int count = resultSet.getInt("count");
+                return count > 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("Error checking if question exists: " + e.getMessage());
+        }
+        return false;
+    }
+    private String generateQuestionId(VideoLesson lesson) {
+        String lessonId = lesson.getLessonID();
+        int nextSequenceNumber = getNextQuestionSequenceNumber(lessonId);
+        return "QUESTION_" + lessonId + "_" + nextSequenceNumber;
+    }
+
+    private int getNextQuestionSequenceNumber(String lessonId) {
+        String selectMaxSequenceSql = "SELECT MAX(CAST(SUBSTRING(questionID FROM 12) AS INTEGER)) AS maxSequence FROM question WHERE lessonID = ?";
+        int maxSequence = 0;
+        try (PreparedStatement selectMaxSequenceStatement = connection.prepareStatement(selectMaxSequenceSql)) {
+            selectMaxSequenceStatement.setString(1, lessonId);
+            ResultSet resultSet = selectMaxSequenceStatement.executeQuery();
+            if (resultSet.next()) {
+                maxSequence = resultSet.getInt("maxSequence") + 1;
+            }
+        } catch (SQLException e) {
+            System.err.println("Error retrieving max sequence number: " + e.getMessage());
+        }
+        return maxSequence;
+    }
+
 
     public void deleteTable(String lessonID, List<Integer> indexesToDelete) {
         try {
