@@ -430,12 +430,54 @@ public class LearnerMain {
     }
 
 
-    private void validateProgress() {
+    private boolean validateProgress(User user,String topic) {
         /*
         Retrieve from video lesson, group by topic id check the highest video lesson,
         Retrieve user progress multiply to number of lessons in the topic, check if the result
         is higher or lower than the next topic of the current progress.
          */
+        String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
+        String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
+
+        String progressID = null;
+        String topicID = null;
+        int numLesson = 0;
+        int progress = 0;
+
+        try {
+            // Retrieve the maximum lesson number for the given topic
+            PreparedStatement statement = connection.prepareStatement(retrieveMax);
+            statement.setString(1, "%" + topic + "%");
+            ResultSet set = statement.executeQuery();
+
+            while (set.next()) {
+                topicID = set.getString("topicID");
+                numLesson = set.getInt("Max Lesson");
+            }
+
+            // Retrieve the current progress for the user and topic
+            statement = connection.prepareStatement(retrieveProgress);
+            statement.setString(1, String.valueOf(user.getUserID()));
+            statement.setString(2, topicID);
+            set = statement.executeQuery();
+
+            while (set.next()) {
+                progressID = set.getString("progressID");
+                progress = set.getInt(2);
+                // SHERYN!!!!!!
+                // If assessment passed, increment progress
+                // if (true){
+                double percentage = (double) 1 /numLesson;
+                double increment = percentage * Math.pow(10,2);
+                progress += (int) increment;
+                progressID = set.getString("progressID");
+                // }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL Error occurred: " + e.getMessage());
+        }
+        return false;
     }
 
     private ResultSet executeQuery(String query) {
