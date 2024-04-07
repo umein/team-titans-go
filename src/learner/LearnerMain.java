@@ -69,6 +69,7 @@ public class LearnerMain {
                 case 1 -> showTopicMenu();
                 case 2 -> viewUserProfile(user);
                 case 3 -> {
+                    updateProgress("Mermaid",user);
                     System.out.println("Thanks for using ADAL!");
                     System.out.println("Exiting the program...");
                     System.exit(0);
@@ -378,13 +379,56 @@ public class LearnerMain {
         }
     }
 
-    private void updateProgress() {
-        /*
-        Retrieve user progress from progress, after attempt update by.
-        Compute the increment by looking for the highest video lesson then
-        add to the progress if user passed.
-         */
+    private void updateProgress(String topic, User user) {
+        String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
+        String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
+        String updateProgress = "UPDATE progress SET progressPercentage = ? WHERE progressID = ?";
+
+        String progressID = null;
+        String topicID = null;
+        int numLesson = 0;
+        int progress = 0;
+
+        try {
+            // Retrieve the maximum lesson number for the given topic
+            PreparedStatement statement = connection.prepareStatement(retrieveMax);
+            statement.setString(1, "%" + topic + "%");
+            ResultSet set = statement.executeQuery();
+
+            while (set.next()) {
+                topicID = set.getString("topicID");
+                numLesson = set.getInt("Max Lesson");
+            }
+
+            // Retrieve the current progress for the user and topic
+            statement = connection.prepareStatement(retrieveProgress);
+            statement.setString(1, String.valueOf(user.getUserID()));
+            statement.setString(2, topicID);
+            set = statement.executeQuery();
+
+            while (set.next()) {
+                progress = set.getInt(2);
+                // SHERYN!!!!!!
+                // If assessment passed, increment progress
+                // if (true){
+                double percentage = (double) 1 /numLesson;
+                double increment = percentage * Math.pow(10,2);
+                progress += (int) increment;
+                progressID = set.getString("progressID");
+                // }
+            }
+
+            // Update the progress in the progress table
+            statement = connection.prepareStatement(updateProgress);
+            statement.setInt(1, progress);
+            statement.setString(2, progressID);
+
+            statement.executeUpdate(); // Use executeUpdate() for UPDATE statements
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL Error occurred: " + e.getMessage());
+        }
     }
+
 
     private void validateProgress() {
         /*
