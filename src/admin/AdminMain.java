@@ -232,7 +232,7 @@ public class AdminMain {
     public void viewAssessment(Topic topic, VideoLesson videoLesson) throws SQLException{
         System.out.println("\nAssessment of " + videoLesson.getLessonTitle());
         try {
-            String sql = "SELECT * FROM Question WHERE lesssonID = ?";
+            String sql = "SELECT * FROM Question WHERE lessonID = ?";
             PreparedStatement statement = connection.prepareStatement(sql);
             statement.setString(1, videoLesson.getLessonID());
             ResultSet resultSet = statement.executeQuery();
@@ -252,16 +252,20 @@ public class AdminMain {
 
                 questions.add(question);
                 String questionIndex = index + ". ";
-                System.out.printf("%-3s%-30s\n", questionIndex, question.getQuestion(), "A. "+ question.getOption1()
-                        ,"\nB. "+ question.getOption2(), "\nC. "+ question.getOption3(),"\nD. "+ question.getOption4(),
-                        "\nCorrect Answer: "+ question.getCorrectAnswer());
+                System.out.printf("%-3s%-30s\n", questionIndex, question.getQuestion());
+                System.out.println("Choices:");
+                System.out.println("A. "+ question.getOption1());
+                System.out.println("B. "+ question.getOption2());
+                System.out.println("C. "+ question.getOption3());
+                System.out.println("D. "+ question.getOption4());
+                System.out.println("Correct Answer: "+ question.getCorrectAnswer()+ "\n");
                 index++;
             }
             resultSet.close();
 
             int maxIndex = index;
             System.out.println(maxIndex + ". Back");
-            System.out.println((maxIndex + 1) + ". Go Back to Main Menu");
+            System.out.println((maxIndex + 1) + ". Manage Assessment");
             System.out.print("Enter your choice: ");
 
             int assessmentChoice;
@@ -274,14 +278,12 @@ public class AdminMain {
             }
 
             if (assessmentChoice == maxIndex) {
-                displayTopics();
+                displayLessons(topic);
             } else if (assessmentChoice == maxIndex + 1) {
-                showMainMenu();
-            } else if (assessmentChoice > 0 && assessmentChoice < maxIndex) {
-                manageQuestionsMenu(topic,videoLesson);
+                manageQuestionsMenu(topic, videoLesson);
             } else {
                 System.out.println("Invalid choice.");
-                displayLessons(topic);
+                viewAssessment(topic, videoLesson);
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -406,7 +408,7 @@ public class AdminMain {
                 addQuestion(lesson);
                 break;
             case 2:
-                // METHOD CALL TO EDIT QUESTION
+                editQuestion(topic, lesson);
                 break;
             case 3:
                 List<Integer> indexesToDelete = getIndexesToDelete();
@@ -467,6 +469,91 @@ public class AdminMain {
             System.out.println("Question added successfully.");
         } catch (SQLException e) {
             System.err.println("Error adding question: " + e.getMessage());
+        }
+    }
+
+    public void editQuestion(Topic topic, VideoLesson lesson) throws NumberFormatException{
+        Scanner scanner = new Scanner(System.in);
+
+        try {
+            String sql = "SELECT * FROM Question WHERE lessonID =?";
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, lesson.getLessonID());
+            ResultSet resultSet = statement.executeQuery();
+            List<Question> questions = new ArrayList<>();
+            int index = 1;
+            while (resultSet.next()) {
+                Question question = new Question(
+                        resultSet.getString("questionID"),
+                        resultSet.getString("lessonID"),
+                        resultSet.getString("question"),
+                        resultSet.getString("option1"),
+                        resultSet.getString("option2"),
+                        resultSet.getString("option3"),
+                        resultSet.getString("option4"),
+                        resultSet.getString("correctAnswer")
+                );
+
+                questions.add(question);
+                System.out.printf("%d. %s%n", index, question.getQuestion());
+                index++;
+            }
+            resultSet.close();
+
+            System.out.println("Enter the number of the question to edit:");
+            int questionNumber = Integer.parseInt(scanner.nextLine());
+
+            if (questionNumber < 1 || questionNumber > questions.size()) {
+                System.out.println("Invalid question number.");
+                editQuestion(topic, lesson);
+            } else{
+                System.out.println("Invalid input.");
+                editQuestion(topic, lesson);
+            }
+
+            Question questionToEdit = questions.get(questionNumber - 1);
+
+            System.out.println("Enter the updated question:");
+            String updatedQuestion = scanner.nextLine();
+            scanner.nextLine(); // Consume the newline character
+
+            if (isQuestionExists(lesson.getLessonID(), updatedQuestion)) {
+                System.out.println("Question already exists for this lesson.");
+                editQuestion(topic, lesson);
+            }
+
+            System.out.println("Enter the updated options (comma-separated):");
+            String updatedOptions = scanner.nextLine();
+            String[] optionArray = updatedOptions.split(",");
+
+            String updatedOption1 = optionArray[0].trim();
+            String updatedOption2 = optionArray[1].trim();
+            String updatedOption3 = optionArray[2].trim();
+            String updatedOption4 = optionArray[3].trim();
+
+            System.out.println("Enter the updated correct answer (1-4):");
+            int updatedCorrectAnswer = scanner.nextInt();
+
+            if (updatedCorrectAnswer < 1 || updatedCorrectAnswer > 4) {
+                System.out.println("Invalid correct answer.");
+                return;
+            }
+
+            String updateQuestionSql = "UPDATE Question SET question =?, option1 =?, option2 =?, option3 =?, option4 =?, correctAnswer =? WHERE questionID =?";
+            PreparedStatement updateQuestionStatement = connection.prepareStatement(updateQuestionSql);
+            updateQuestionStatement.setString(1, updatedQuestion);
+            updateQuestionStatement.setString(2, updatedOption1);
+            updateQuestionStatement.setString(3, updatedOption2);
+            updateQuestionStatement.setString(4, updatedOption3);
+            updateQuestionStatement.setString(5, updatedOption4);
+            updateQuestionStatement.setInt(6, updatedCorrectAnswer);
+            updateQuestionStatement.setString(7, questionToEdit.getQuestionID());
+            updateQuestionStatement.executeUpdate();
+
+            System.out.println("Question updated successfully.");
+
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
 
