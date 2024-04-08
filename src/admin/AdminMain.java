@@ -265,7 +265,7 @@ public class AdminMain {
 
             int maxIndex = index;
             System.out.println(maxIndex + ". Back");
-            System.out.println((maxIndex + 1) + ". Manage Assessment");
+            System.out.println((maxIndex + 1) + ". Back to Main Menu");
             System.out.print("Enter your choice: ");
 
             int assessmentChoice;
@@ -280,7 +280,7 @@ public class AdminMain {
             if (assessmentChoice == maxIndex) {
                 displayLessons(topic);
             } else if (assessmentChoice == maxIndex + 1) {
-                manageQuestionsMenu(topic, videoLesson);
+                showMainMenu();
             } else {
                 System.out.println("Invalid choice.");
                 viewAssessment(topic, videoLesson);
@@ -500,14 +500,18 @@ public class AdminMain {
             }
             resultSet.close();
 
-            System.out.println("Enter the number of the question to edit:");
-            int questionNumber = Integer.parseInt(scanner.nextLine());
+            int questionNumber;
+            try {
+                System.out.println("Enter the number of the question to edit:");
+                questionNumber = Integer.parseInt(scanner.nextLine());
+            }catch (NumberFormatException e){
+                System.out.println("Invalid input.");
+                editQuestion(topic, lesson);
+                return;
+            }
 
             if (questionNumber < 1 || questionNumber > questions.size()) {
                 System.out.println("Invalid question number.");
-                editQuestion(topic, lesson);
-            } else{
-                System.out.println("Invalid input.");
                 editQuestion(topic, lesson);
             }
 
@@ -515,7 +519,7 @@ public class AdminMain {
 
             System.out.println("Enter the updated question:");
             String updatedQuestion = scanner.nextLine();
-            scanner.nextLine(); // Consume the newline character
+            scanner.nextLine();
 
             if (isQuestionExists(lesson.getLessonID(), updatedQuestion)) {
                 System.out.println("Question already exists for this lesson.");
@@ -531,9 +535,15 @@ public class AdminMain {
             String updatedOption3 = optionArray[2].trim();
             String updatedOption4 = optionArray[3].trim();
 
-            System.out.println("Enter the updated correct answer (1-4):");
-            int updatedCorrectAnswer = scanner.nextInt();
-
+            int updatedCorrectAnswer;
+            try {
+                System.out.println("Enter the updated correct answer (1-4):");
+                updatedCorrectAnswer = scanner.nextInt();
+            }catch (NumberFormatException e){
+                System.out.println("Invalid input.");
+                editQuestion(topic, lesson);
+                return;
+            }
             if (updatedCorrectAnswer < 1 || updatedCorrectAnswer > 4) {
                 System.out.println("Invalid correct answer.");
                 return;
