@@ -446,9 +446,15 @@ public class AdminMain {
         String option3 = scanner.nextLine();
         System.out.println("Enter option 4:");
         String option4 = scanner.nextLine();
-        System.out.println("Enter the correct answer (1-4):");
-        int correctAnswer = scanner.nextInt();
 
+        int correctAnswer;
+        try {
+            System.out.println("Enter the correct answer (1-4):");
+            correctAnswer = scanner.nextInt();
+        }catch (NumberFormatException e){
+            System.out.println("Invalid input.");
+            return;
+        }
         if (correctAnswer < 1 || correctAnswer > 4) {
             System.out.println("Invalid correct answer.");
             return;
