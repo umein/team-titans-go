@@ -259,22 +259,32 @@ public class AdminMain {
             }
             resultSet.close();
 
-            int choice = 0;
+            int maxIndex = index;
+            System.out.println(maxIndex + ". Back");
+            System.out.println((maxIndex + 1) + ". Go Back to Main Menu");
+            System.out.print("Enter your choice: ");
+
+            int assessmentChoice;
             try {
-                System.out.print("Press 0 to go back: ");
-                choice = Integer.parseInt(scanner.nextLine());
-                System.out.println();
+                assessmentChoice = Integer.parseInt(scanner.nextLine());
             } catch (NumberFormatException e) {
                 System.out.println("Invalid choice.");
+                viewAssessment(topic, videoLesson);
+                return;
             }
 
-            if (choice == 0) {
-                lessonSubMenu(topic, videoLesson);
+            if (assessmentChoice == maxIndex) {
+                displayTopics();
+            } else if (assessmentChoice == maxIndex + 1) {
+                showMainMenu();
+            } else if (assessmentChoice > 0 && assessmentChoice < maxIndex) {
+                manageQuestionsMenu(topic,videoLesson);
             } else {
                 System.out.println("Invalid choice.");
+                displayLessons(topic);
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            e.printStackTrace();
         }
     }
 
