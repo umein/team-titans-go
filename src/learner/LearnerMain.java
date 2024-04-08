@@ -230,7 +230,7 @@ public class LearnerMain {
             int selectedTopicIndex = scanner.nextInt();
             if (selectedTopicIndex >= 1 && selectedTopicIndex <= topics.size()) {
                 Topic selectedTopic = topics.get(selectedTopicIndex - 1);
-                System.out.println("You selected: " + selectedTopic.getTopicTitle());
+                System.out.println("\nYou selected: " + selectedTopic.getTopicTitle());
                 System.out.println("[1] Show Lessons");
                 System.out.println("[2] Back to Topic Menu");
                 System.out.println("[3] Go Back to Main Menu");
@@ -457,7 +457,8 @@ public class LearnerMain {
     }
 
 
-    private void updateProgress(String topic, User user) {
+    private void updateProgress(String topic, boolean passed) {
+        System.out.println("UPDATE PROGRESS");
         String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
         String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
         String updateProgress = "UPDATE progress SET progressPercentage = ? WHERE progressID = ?";
@@ -481,81 +482,33 @@ public class LearnerMain {
             // Retrieve the current progress for the user and topic
             statement = connection.prepareStatement(retrieveProgress);
             statement.setString(1, String.valueOf(user.getUserID()));
+            System.out.println("USER ID: " + user.getUserID());
+
             statement.setString(2, topicID);
+            System.out.println("TOPIC ID: " + topicID);
             set = statement.executeQuery();
 
             while (set.next()) {
                 progress = set.getInt(2);
-                // SHERYN!!!!!!
-                // If assessment passed, increment progress
-                // if (true){
-                double percentage = (double) 1 / numLesson;
-                double increment = percentage * Math.pow(10, 2);
-                progress += (int) increment;
-                progressID = set.getString("progressID");
-                // }
+                if (passed) {
+                    double percentage = (double) 1 / numLesson;
+                    double increment = percentage * Math.pow(10, 2);
+                    progress += (int) increment;
+                    progressID = set.getString("progressID");
+                }
             }
 
             // Update the progress in the progress table
             statement = connection.prepareStatement(updateProgress);
             statement.setInt(1, progress);
+            System.out.println("PROGRESS: " + progress);
             statement.setString(2, progressID);
+            System.out.println("PROGRESS ID: " + progressID);
 
             statement.executeUpdate(); // Use executeUpdate() for UPDATE statements
         } catch (SQLException e) {
             throw new RuntimeException("SQL Error occurred: " + e.getMessage());
         }
-    }
-
-
-    private boolean validateProgress(User user, String topic) {
-        /*
-        Retrieve from video lesson, group by topic id check the highest video lesson,
-        Retrieve user progress multiply to number of lessons in the topic, check if the result
-        is higher or lower than the next topic of the current progress.
-         */
-        String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
-        String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
-
-        String progressID = null;
-        String topicID = null;
-        int numLesson = 0;
-        int progress = 0;
-
-        try {
-            // Retrieve the maximum lesson number for the given topic
-            PreparedStatement statement = connection.prepareStatement(retrieveMax);
-            statement.setString(1, "%" + topic + "%");
-            ResultSet set = statement.executeQuery();
-
-            while (set.next()) {
-                topicID = set.getString("topicID");
-                numLesson = set.getInt("Max Lesson");
-            }
-
-            // Retrieve the current progress for the user and topic
-            statement = connection.prepareStatement(retrieveProgress);
-            statement.setString(1, String.valueOf(user.getUserID()));
-            statement.setString(2, topicID);
-            set = statement.executeQuery();
-
-            while (set.next()) {
-                progressID = set.getString("progressID");
-                progress = set.getInt(2);
-                // SHERYN!!!!!!
-                // If assessment passed, increment progress
-                // if (true){
-                double percentage = (double) 1 / numLesson;
-                double increment = percentage * Math.pow(10, 2);
-                progress += (int) increment;
-                progressID = set.getString("progressID");
-                // }
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("SQL Error occurred: " + e.getMessage());
-        }
-        return false;
     }
 
 
@@ -609,9 +562,14 @@ public class LearnerMain {
         }
 
         saveAttempt(topic, lesson, score);
+        showScore(topic, lesson, score);
+        boolean passed = checkScore(lesson, score);
+        updateProgress(topic.getTopicTitle(), passed);
+
         System.out.println("Press Enter to View Score");
         scanner.nextLine();
         showScore(topic, lesson, score);
+
     }
 
     public List<Question> getRandomQuestions(VideoLesson lesson) {
@@ -685,7 +643,7 @@ public class LearnerMain {
         return format;
     }
 
-    public void showScore(Topic topic, VideoLesson lesson, int score) {
+    public boolean checkScore(VideoLesson lesson, int score) {
         try {
             PreparedStatement passingStatement = connection.prepareStatement("select passingScore from videolesson where lessonid = ?");
             passingStatement.setString(1, lesson.getLessonID());
@@ -693,17 +651,33 @@ public class LearnerMain {
 
             if (passing.next()) {
                 int passingScore = passing.getInt("passingScore");
+
                 if (score >= passingScore) {
-                    System.out.println();
-                    System.out.println("Congrats " + user.getUsername() + " !" + "\nYou have passed Lesson " +
-                            lesson.getLessonNumber() + ": " + lesson.getLessonTitle());
-                    System.out.println("Score: " + score + "/8");
-                    passedMenu(topic, lesson);
+                    return true;
                 } else {
-                    System.out.println("\nFailed!");
-                    System.out.println("Score: " + score + "/8");
-                    failedMenu(topic, lesson);
+                    return false;
                 }
+            }
+        } catch (Exception ex) {
+            System.err.println("Error occurred: " + ex.getMessage());
+            ex.printStackTrace();
+        }
+        return false;
+    }
+
+    public void showScore(Topic topic, VideoLesson lesson, int score) {
+        try {
+            boolean passed = checkScore(lesson, score);
+            if (passed) {
+                System.out.println();
+                System.out.println("Congrats " + user.getUsername() + " !" + "\nYou have passed Lesson " +
+                        lesson.getLessonNumber() + ": " + lesson.getLessonTitle());
+                System.out.println("Score: " + score + "/8");
+                passedMenu(topic, lesson);
+            } else {
+                System.out.println("\nFailed!");
+                System.out.println("Score: " + score + "/8");
+                failedMenu(topic, lesson);
             }
 
         } catch (Exception ex) {
