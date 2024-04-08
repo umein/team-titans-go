@@ -35,27 +35,28 @@ public class LearnerMain {
 
     public void showMainMenu() {
 
-        String userIDString;
-        System.out.println("\nWelcome to ADAL!");
-        System.out.print("Enter User ID: ");
-        try {
-            userIDString = scanner.nextLine();
-            int userID = Integer.parseInt(userIDString);
-            user = getUser(userID);
-            if (user.getUsername() == null) {
-                throw new NullPointerException();
+        if (user.getUserID() == 0) {
+            System.out.println("\nWelcome to ADAL!");
+            System.out.print("Enter User ID: ");
+            try {
+                String userIDString = scanner.nextLine();
+                int userID = Integer.parseInt(userIDString);
+                user = getUser(userID);
+                if (user.getUsername() == null) {
+                    throw new NullPointerException();
+                }
+            } catch (NullPointerException nullPointerException) {
+                System.out.println("User ID is not existing. \nTry again with a valid user ID.");
+                showMainMenu();
+            } catch (NumberFormatException nfe) {
+                System.out.println("User ID is an integer. \nMake sure to enter the correct numbers.");
+                showMainMenu();
             }
-        } catch (NullPointerException nullPointerException) {
-            System.out.println("User ID is not existing. \nTry again with a valid user ID.");
-            showMainMenu();
-        } catch (NumberFormatException nfe) {
-            System.out.println("User ID is an integer. \nMake sure to enter the correct numbers.");
-            showMainMenu();
         }
 
         System.out.println("Main Menu: ");
         System.out.println("[1] Topic \n[2] View Profile \n[3] Exit");
-        System.out.print("Enter you choice: ");
+        System.out.print("Enter your choice: ");
 
         int choice = 0;
 
@@ -69,7 +70,7 @@ public class LearnerMain {
 
             switch (choice) {
                 case 1 -> showTopicMenu();
-                case 2 -> viewUserProfile(user);
+                case 2 -> viewUserProfile();
                 case 3 -> {
                     System.out.println("Thanks for using ADAL!");
                     System.out.println("Exiting the program...");
@@ -81,7 +82,7 @@ public class LearnerMain {
     }
 
 
-    public void viewUserProfile(User user) {
+    public void viewUserProfile() {
         if (user != null) {
             System.out.println("\nUSER PROFILE");
             System.out.println("Name: " + user.getFirstName() + " " + user.getLastName());
@@ -92,11 +93,12 @@ public class LearnerMain {
 
             displayProgressTracker(user.getUserID());
 
-            System.out.println();
-            System.out.println("Press 1 to Go Back...");
+            System.out.print("\nPress 1 to Go Back...");
             String input = scanner.nextLine();
             if (input.equals("1")) {
                 showMainMenu();
+            } else {
+                viewUserProfile();
             }
         } else {
             System.out.println("User not found. Please enter a valid User ID.");
@@ -151,7 +153,7 @@ public class LearnerMain {
     public void showTopicMenu() {
         System.out.println("\nTopic");
         System.out.println("[1] Search Topic \n[2] Show Topics \n[3] Back ");
-        System.out.println("Enter your choice: ");
+        System.out.print("Enter your choice: ");
 
         int choice = 0;
 
@@ -207,6 +209,7 @@ public class LearnerMain {
     }
 
     public void displayTopicLists() {
+        System.out.println("\nAvailable Topics: ");
         try {
             String query = "SELECT * FROM Topic";
             PreparedStatement ps = connection.prepareStatement(query);
@@ -225,7 +228,7 @@ public class LearnerMain {
             }
             resultSet.close();
 
-            System.out.println("Enter the index of the topic you want to select:");
+            System.out.print("Enter the index of the topic you want to select: ");
             Scanner scanner = new Scanner(System.in);
             int selectedTopicIndex = scanner.nextInt();
             if (selectedTopicIndex >= 1 && selectedTopicIndex <= topics.size()) {
@@ -234,7 +237,7 @@ public class LearnerMain {
                 System.out.println("[1] Show Lessons");
                 System.out.println("[2] Back to Topic Menu");
                 System.out.println("[3] Go Back to Main Menu");
-                System.out.println("Enter your choice:");
+                System.out.print("Enter your choice:");
 
                 int choice = scanner.nextInt();
                 switch (choice) {
@@ -255,7 +258,7 @@ public class LearnerMain {
     private void showLessons(Topic selectedTopic) throws SQLException {
         System.out.println("\nLessons for " + selectedTopic.getTopicTitle() + ": ");
         try {
-            String sql = "SELECT * FROM VideoLesson WHERE topicID = ?";
+            String sql = "SELECT * FROM VideoLesson WHERE topicID = ? ORDER BY lessonNumber";
             PreparedStatement statement = connection.prepareStatement(sql);
             statement.setString(1, selectedTopic.getTopicID());
             ResultSet resultSet = statement.executeQuery();
@@ -458,7 +461,6 @@ public class LearnerMain {
 
 
     private void updateProgress(String topic, boolean passed) {
-        System.out.println("UPDATE PROGRESS");
         String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
         String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
         String updateProgress = "UPDATE progress SET progressPercentage = ? WHERE progressID = ?";
@@ -482,10 +484,8 @@ public class LearnerMain {
             // Retrieve the current progress for the user and topic
             statement = connection.prepareStatement(retrieveProgress);
             statement.setString(1, String.valueOf(user.getUserID()));
-            System.out.println("USER ID: " + user.getUserID());
 
             statement.setString(2, topicID);
-            System.out.println("TOPIC ID: " + topicID);
             set = statement.executeQuery();
 
             while (set.next()) {
@@ -495,15 +495,16 @@ public class LearnerMain {
                     double increment = percentage * Math.pow(10, 2);
                     progress += (int) increment;
                     progressID = set.getString("progressID");
+                    if (progress >= 99){
+                        progress += 1;
+                    }
                 }
             }
 
             // Update the progress in the progress table
             statement = connection.prepareStatement(updateProgress);
             statement.setInt(1, progress);
-            System.out.println("PROGRESS: " + progress);
             statement.setString(2, progressID);
-            System.out.println("PROGRESS ID: " + progressID);
 
             statement.executeUpdate(); // Use executeUpdate() for UPDATE statements
         } catch (SQLException e) {
@@ -562,7 +563,6 @@ public class LearnerMain {
         }
 
         saveAttempt(topic, lesson, score);
-        showScore(topic, lesson, score);
         boolean passed = checkScore(lesson, score);
         updateProgress(topic.getTopicTitle(), passed);
 
