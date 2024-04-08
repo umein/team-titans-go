@@ -206,7 +206,11 @@ public class AdminMain {
 
         switch (choice) {
             case 1:
-                // METHOD CALL TO VIEW ASSESSMENT
+                try {
+                    viewAssessment(topic, lesson);
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
                 break;
             case 2:
                 viewAssessmentResult(topic, lesson);
@@ -222,6 +226,65 @@ public class AdminMain {
                 break;
             default:
                 System.out.println("Invalid choice. Please try again");
+        }
+    }
+
+    public void viewAssessment(Topic topic, VideoLesson videoLesson) throws SQLException{
+        System.out.println("\nAssessment of " + videoLesson.getLessonTitle());
+        try {
+            String sql = "SELECT * FROM Question WHERE lesssonID = ?";
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, videoLesson.getLessonID());
+            ResultSet resultSet = statement.executeQuery();
+            List<Question> questions = new ArrayList<>();
+            int index = 1;
+            while (resultSet.next()) {
+                Question question = new Question(
+                        resultSet.getString("questionID"),
+                        resultSet.getString("lessonID"),
+                        resultSet.getString("question"),
+                        resultSet.getString("option1"),
+                        resultSet.getString("option2"),
+                        resultSet.getString("option3"),
+                        resultSet.getString("option4"),
+                        resultSet.getString("correctAnswer")
+                );
+
+                questions.add(question);
+                String questionIndex = index + ". ";
+                System.out.printf("%-3s%-30s\n", questionIndex, question.getQuestion(), "A. "+ question.getOption1()
+                        ,"\nB. "+ question.getOption2(), "\nC. "+ question.getOption3(),"\nD. "+ question.getOption4(),
+                        "\nCorrect Answer: "+ question.getCorrectAnswer());
+                index++;
+            }
+            resultSet.close();
+
+            int maxIndex = index;
+            System.out.println(maxIndex + ". Back");
+            System.out.println((maxIndex + 1) + ". Go Back to Main Menu");
+            System.out.print("Enter your choice: ");
+
+            int assessmentChoice;
+            try {
+                assessmentChoice = Integer.parseInt(scanner.nextLine());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid choice.");
+                viewAssessment(topic, videoLesson);
+                return;
+            }
+
+            if (assessmentChoice == maxIndex) {
+                displayTopics();
+            } else if (assessmentChoice == maxIndex + 1) {
+                showMainMenu();
+            } else if (assessmentChoice > 0 && assessmentChoice < maxIndex) {
+                manageQuestionsMenu(topic,videoLesson);
+            } else {
+                System.out.println("Invalid choice.");
+                displayLessons(topic);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
 
