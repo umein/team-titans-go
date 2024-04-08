@@ -592,7 +592,7 @@ public class AdminMain {
     private String generateQuestionId(VideoLesson lesson) {
         String lessonId = lesson.getLessonID();
         int nextSequenceNumber = getNextQuestionSequenceNumber(lessonId);
-        return "QUESTION_" + lessonId + "_" + nextSequenceNumber;
+        return "Q_" + lessonId.substring(0, Math.min(2, lessonId.length())) + "_" + nextSequenceNumber;
     }
 
     private int getNextQuestionSequenceNumber(String lessonId) {
