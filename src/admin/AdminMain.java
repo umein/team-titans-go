@@ -544,7 +544,8 @@ public class AdminMain {
             String updatedCorrectAnswer;
                 System.out.println("Enter the updated correct answer:");
                 updatedCorrectAnswer = scanner.nextLine();
-            if (updatedCorrectAnswer != updatedOption1 ||updatedCorrectAnswer != updatedOption2 ||updatedCorrectAnswer != updatedOption3 ||updatedCorrectAnswer != updatedOption4) {
+            if (!updatedCorrectAnswer.equals(updatedOption1) || !updatedCorrectAnswer.equals(updatedOption2) ||
+                    !updatedCorrectAnswer.equals(updatedOption3) || !updatedCorrectAnswer.equals(updatedOption4)) {
                 System.out.println("Invalid correct answer.");
                 return;
             }
