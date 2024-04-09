@@ -541,17 +541,10 @@ public class AdminMain {
             String updatedOption2 = optionArray[1].trim();
             String updatedOption3 = optionArray[2].trim();
             String updatedOption4 = optionArray[3].trim();
-
-            int updatedCorrectAnswer;
-            try {
+            String updatedCorrectAnswer;
                 System.out.println("Enter the updated correct answer (1-4):");
-                updatedCorrectAnswer = scanner.nextInt();
-            }catch (NumberFormatException e){
-                System.out.println("Invalid input.");
-                editQuestion(topic, lesson);
-                return;
-            }
-            if (updatedCorrectAnswer < 1 || updatedCorrectAnswer > 4) {
+                updatedCorrectAnswer = scanner.nextLine();
+            if (updatedCorrectAnswer != updatedOption1 ||updatedCorrectAnswer != updatedOption2 ||updatedCorrectAnswer != updatedOption3 ||updatedCorrectAnswer != updatedOption4) {
                 System.out.println("Invalid correct answer.");
                 return;
             }
@@ -563,7 +556,7 @@ public class AdminMain {
             updateQuestionStatement.setString(3, updatedOption2);
             updateQuestionStatement.setString(4, updatedOption3);
             updateQuestionStatement.setString(5, updatedOption4);
-            updateQuestionStatement.setInt(6, updatedCorrectAnswer);
+            updateQuestionStatement.setString(6, updatedCorrectAnswer);
             updateQuestionStatement.setString(7, questionToEdit.getQuestionID());
             updateQuestionStatement.executeUpdate();
 
