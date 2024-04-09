@@ -428,16 +428,10 @@ public class AdminMain {
                 System.out.println("Invalid choice. Please try again");
         }
     }
-
-public void addQuestion(VideoLesson lesson) {
+    public void addQuestion(VideoLesson lesson) {
     Scanner scanner = new Scanner(System.in);
     System.out.println("Enter the question:");
     String question = scanner.nextLine();
-
-    if (isQuestionExists(lesson.getLessonID(), question)) {
-        System.out.println("Question already exists for this lesson.");
-        return;
-    }
 
     System.out.println("Enter option 1:");
     String option1 = scanner.nextLine();
@@ -455,7 +449,16 @@ public void addQuestion(VideoLesson lesson) {
         return;
     }
 
+    // Generate new question ID
     String questionId = generateQuestionId(lesson);
+
+    // Check if the generated question ID is unique
+    if (!isQuestionIdUnique(questionId)) {
+        System.out.println("Question ID already exists. Please try again.");
+        return;
+    }
+
+    // Proceed with adding the question
     String insertQuestionSql = "INSERT INTO QUESTION (questionID, lessonID, question, option1, option2, option3, option4, correctAnswer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     try (PreparedStatement insertQuestionStatement = connection.prepareStatement(insertQuestionSql)) {
         insertQuestionStatement.setString(1, questionId);
@@ -473,6 +476,22 @@ public void addQuestion(VideoLesson lesson) {
         System.err.println("Error adding question: " + e.getMessage());
     }
 }
+
+    private boolean isQuestionIdUnique(String questionId) {
+        try {
+            String query = "SELECT COUNT(*) AS count FROM QUESTION WHERE questionID = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(query);
+            preparedStatement.setString(1, questionId);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                int count = resultSet.getInt("count");
+                return count == 0; // If count is 0, question ID is unique
+            }
+        } catch (SQLException e) {
+            System.err.println("Error checking if question ID is unique: " + e.getMessage());
+        }
+        return false;
+    }
 
     public void editQuestion(Topic topic, VideoLesson lesson) throws NumberFormatException{
         Scanner scanner = new Scanner(System.in);
