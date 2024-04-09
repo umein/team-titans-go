@@ -429,55 +429,50 @@ public class AdminMain {
         }
     }
 
-    public void addQuestion(VideoLesson lesson) {
-        Scanner scanner = new Scanner(System.in);
-        System.out.println("Enter the question:");
-        String question = scanner.nextLine();
+public void addQuestion(VideoLesson lesson) {
+    Scanner scanner = new Scanner(System.in);
+    System.out.println("Enter the question:");
+    String question = scanner.nextLine();
 
-        if (isQuestionExists(lesson.getLessonID(), question)) {
-            System.out.println("Question already exists for this lesson.");
-            return;
-        }
-
-        System.out.println("Enter option 1:");
-        String option1 = scanner.nextLine();
-        System.out.println("Enter option 2:");
-        String option2 = scanner.nextLine();
-        System.out.println("Enter option 3:");
-        String option3 = scanner.nextLine();
-        System.out.println("Enter option 4:");
-        String option4 = scanner.nextLine();
-
-        int correctAnswer;
-        try {
-            System.out.println("Enter the correct answer (1-4):");
-            correctAnswer = scanner.nextInt();
-        }catch (NumberFormatException e){
-            System.out.println("Invalid input.");
-            return;
-        }
-        if (correctAnswer < 1 || correctAnswer > 4) {
-            System.out.println("Invalid correct answer.");
-            return;
-        }
-        String questionId = generateQuestionId(lesson);
-        String insertQuestionSql = "INSERT INTO QUESTION (questionID, lessonID, question, option1, option2, option3, option4, correctAnswer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement insertQuestionStatement = connection.prepareStatement(insertQuestionSql)) {
-            insertQuestionStatement.setString(1, questionId);
-            insertQuestionStatement.setString(2, lesson.getLessonID());
-            insertQuestionStatement.setString(3, question);
-            insertQuestionStatement.setString(4, option1);
-            insertQuestionStatement.setString(5, option2);
-            insertQuestionStatement.setString(6, option3);
-            insertQuestionStatement.setString(7, option4);
-            insertQuestionStatement.setInt(8, correctAnswer);
-            insertQuestionStatement.executeUpdate();
-
-            System.out.println("Question added successfully.");
-        } catch (SQLException e) {
-            System.err.println("Error adding question: " + e.getMessage());
-        }
+    if (isQuestionExists(lesson.getLessonID(), question)) {
+        System.out.println("Question already exists for this lesson.");
+        return;
     }
+
+    System.out.println("Enter option 1:");
+    String option1 = scanner.nextLine();
+    System.out.println("Enter option 2:");
+    String option2 = scanner.nextLine();
+    System.out.println("Enter option 3:");
+    String option3 = scanner.nextLine();
+    System.out.println("Enter option 4:");
+    String option4 = scanner.nextLine();
+
+    System.out.println("Enter the correct answer:");
+    String correctAnswer = scanner.nextLine();
+    if (!correctAnswer.equals(option1) && !correctAnswer.equals(option2) && !correctAnswer.equals(option3) && !correctAnswer.equals(option4)) {
+        System.out.println("Invalid correct answer. Please enter one of the provided options.");
+        return;
+    }
+
+    String questionId = generateQuestionId(lesson);
+    String insertQuestionSql = "INSERT INTO QUESTION (questionID, lessonID, question, option1, option2, option3, option4, correctAnswer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    try (PreparedStatement insertQuestionStatement = connection.prepareStatement(insertQuestionSql)) {
+        insertQuestionStatement.setString(1, questionId);
+        insertQuestionStatement.setString(2, lesson.getLessonID());
+        insertQuestionStatement.setString(3, question);
+        insertQuestionStatement.setString(4, option1);
+        insertQuestionStatement.setString(5, option2);
+        insertQuestionStatement.setString(6, option3);
+        insertQuestionStatement.setString(7, option4);
+        insertQuestionStatement.setString(8, correctAnswer);
+        insertQuestionStatement.executeUpdate();
+
+        System.out.println("Question added successfully.");
+    } catch (SQLException e) {
+        System.err.println("Error adding question: " + e.getMessage());
+    }
+}
 
     public void editQuestion(Topic topic, VideoLesson lesson) throws NumberFormatException{
         Scanner scanner = new Scanner(System.in);
