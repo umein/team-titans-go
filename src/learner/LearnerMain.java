@@ -385,6 +385,7 @@ public class LearnerMain {
     }
 
     public void lessonSubMenu(Topic topic, VideoLesson lesson) {
+        if (hasPassedPreviousLesson(topic, lesson)) {
         System.out.println("\nYou have selected the Lesson " + lesson.getLessonNumber() + ": " + lesson.getLessonTitle());
         System.out.println("[1] Video Lesson \n[2] Back");
         System.out.print("Enter your choice: ");
@@ -404,6 +405,60 @@ public class LearnerMain {
             case 2 -> displayTopicLists();
             default -> System.out.println("Invalid choice. Please try again");
         }
+        
+        } else {
+            System.out.println("You have not passed the previous lesson. Please complete it first.");
+            displayTopicLists();
+        }
+    }
+
+    private boolean hasPassedPreviousLesson(Topic topic, VideoLesson currentLesson) {
+        List<VideoLesson> lessons = new ArrayList<>();
+
+        String query = "SELECT * FROM videolesson WHERE topicID = ? ORDER BY lessonNumber ASC";
+
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setString(1, topic.getTopicID());
+            ResultSet resultSet = statement.executeQuery();
+
+            while (resultSet.next()) {
+                VideoLesson lesson = new VideoLesson(
+                        resultSet.getString("lessonID"),
+                        resultSet.getString("topicID"),
+                        resultSet.getInt("lessonNumber"),
+                        resultSet.getInt("maxScore"),
+                        resultSet.getInt("passingScore"),
+                        resultSet.getString("videoLink"),
+                        resultSet.getString("lessonTitle"),
+                        resultSet.getString("lessonDescription")
+                );
+
+                lessons.add(lesson);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        int index = lessons.indexOf(currentLesson);
+
+        if (index > 0) {
+            VideoLesson previousLesson = lessons.get(index - 1);
+            String assessmentResultQuery = "SELECT assessmentResult FROM assessmentresults WHERE userID = ? AND lessonID = ?";
+
+            try (PreparedStatement statement = connection.prepareStatement(assessmentResultQuery)) {
+                statement.setInt(1, user.getUserID());
+                statement.setString(2, previousLesson.getLessonID());
+                ResultSet resultSet = statement.executeQuery();
+
+                if (resultSet.next()) {
+                    return resultSet.getInt("assessmentResult") >= previousLesson.getPassingScore();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return false;
     }
 
     public void showVideoLesson(Topic topic, VideoLesson lesson) {
