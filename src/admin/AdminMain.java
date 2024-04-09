@@ -360,11 +360,10 @@ public class AdminMain {
                         if (result.next()) {
                             do {
                                 int userID1 = result.getInt("userID");
-                                String assessmentID = result.getString("assessmentID");
+                                String assessmentID = result.getString("lessonID");
                                 int score = result.getInt("score");
-                                String remarks = result.getString("remarks");
                                 // Print the results
-                                System.out.printf("User %-5d Score %-5d%nRemarks %-5s%n", userID1, score, remarks);
+                                System.out.printf("User %-5d Lesson %-5s Score %-5d%n", userID, assessmentID, score);
                             } while (result.next());
                         } else {
                             System.out.println("No assessment result found for the user.");
@@ -592,7 +591,7 @@ public class AdminMain {
     private String generateQuestionId(VideoLesson lesson) {
         String lessonId = lesson.getLessonID();
         int nextSequenceNumber = getNextQuestionSequenceNumber(lessonId);
-        return "QUESTION_" + lessonId + "_" + nextSequenceNumber;
+        return "Q_" + lessonId.substring(0, Math.min(2, lessonId.length())) + "_" + nextSequenceNumber;
     }
 
     private int getNextQuestionSequenceNumber(String lessonId) {
