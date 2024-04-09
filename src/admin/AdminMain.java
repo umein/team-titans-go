@@ -559,56 +559,75 @@ public class AdminMain {
 
             if (questionNumber < 1 || questionNumber > questions.size()) {
                 System.out.println("Invalid question number.");
-                editQuestion(topic, lesson);
+                manageQuestionsMenu(topic,lesson);
             }
 
             Question questionToEdit = questions.get(questionNumber - 1);
 
-            System.out.println("Enter the updated question:");
-            String updatedQuestion = scanner.nextLine();
-            scanner.nextLine();
+            while (true) {
+                System.out.println("Enter the question:");
+                String updatedQuestion = scanner.nextLine().trim();
 
-            if (isQuestionExists(lesson.getLessonID(), updatedQuestion)) {
-                System.out.println("Question already exists for this lesson.");
-                editQuestion(topic, lesson);
+                if (updatedQuestion.isEmpty()) {
+                    System.out.println("Question cannot be empty. Please enter a valid question.");
+                    continue;
+                }
+
+                if (isQuestionExists(lesson.getLessonID(), updatedQuestion)) {
+                    System.out.println("Question already exists. Please enter a different question.");
+                    continue;
+                }
+
+                System.out.println("Enter option 1:");
+                String updatedOption1 = scanner.nextLine();
+                System.out.println("Enter option 2:");
+                String updatedOption2 = scanner.nextLine();
+                System.out.println("Enter option 3:");
+                String updatedOption3 = scanner.nextLine();
+                System.out.println("Enter option 4:");
+                String updatedOption4 = scanner.nextLine();
+
+                if (updatedOption1.isEmpty() || updatedOption2.isEmpty() || updatedOption3.isEmpty() || updatedOption4.isEmpty()) {
+                    System.out.println("Options cannot be empty. Please enter valid options.");
+                    continue;
+                }
+
+                if (updatedOption1.equals(updatedOption2) || updatedOption1.equals(updatedOption3) || updatedOption1.equals(updatedOption4) ||
+                        updatedOption2.equals(updatedOption3) || updatedOption2.equals(updatedOption4) ||
+                        updatedOption3.equals(updatedOption4)) {
+                    System.out.println("Options cannot be repeated. Please enter unique options.");
+                    continue;
+                }
+
+                System.out.println("Enter the correct answer:");
+                String updatedCorrectAnswer = scanner.nextLine().trim();
+
+                if (!updatedCorrectAnswer.equals(updatedOption1) && !updatedCorrectAnswer.equals(updatedOption2) &&
+                        !updatedCorrectAnswer.equals(updatedOption3) && !updatedCorrectAnswer.equals(updatedOption4)) {
+                    System.out.println("Invalid correct answer. Please enter one of the provided options.");
+                    continue;
+                }
+
+
+                String updateQuestionSql = "UPDATE Question SET question =?, option1 =?, option2 =?, option3 =?, option4 =?, correctAnswer =? WHERE questionID =?";
+                try (PreparedStatement updateQuestionStatement = connection.prepareStatement(updateQuestionSql);) {
+                    updateQuestionStatement.setString(1, updatedQuestion);
+                    updateQuestionStatement.setString(2, updatedOption1);
+                    updateQuestionStatement.setString(3, updatedOption2);
+                    updateQuestionStatement.setString(4, updatedOption3);
+                    updateQuestionStatement.setString(5, updatedOption4);
+                    updateQuestionStatement.setString(6, updatedCorrectAnswer);
+                    updateQuestionStatement.setString(7, questionToEdit.getQuestionID());
+                    updateQuestionStatement.executeUpdate();
+
+                    System.out.println("Question updated successfully.");
+                    break;
+                } catch (SQLException e) {
+                    System.err.println("Error adding question: " + e.getMessage());
+                    break;
+                }
             }
-
-            System.out.println("Enter the updated options (comma-separated):");
-            String updatedOptions = scanner.nextLine();
-            String[] optionArray = updatedOptions.split(",");
-
-            String updatedOption1 = optionArray[0].trim();
-            String updatedOption2 = optionArray[1].trim();
-            String updatedOption3 = optionArray[2].trim();
-            String updatedOption4 = optionArray[3].trim();
-            if (updatedOption1.equals(updatedOption2) || updatedOption1.equals(updatedOption3)
-                    || updatedOption1.equals(updatedOption4) || updatedOption2.equals(updatedOption3)
-                    || updatedOption2.equals(updatedOption4) || updatedOption3.equals(updatedOption4)) {
-                System.out.println("Options should not have duplicates");
-                editQuestion(topic, lesson);
-            }
-            String updatedCorrectAnswer;
-            System.out.println("Enter the updated correct answer:");
-            updatedCorrectAnswer = scanner.nextLine();
-            if (!updatedCorrectAnswer.equals(updatedOption1) && !updatedCorrectAnswer.equals(updatedOption2) &&
-                    !updatedCorrectAnswer.equals(updatedOption3) && !updatedCorrectAnswer.equals(updatedOption4)) {
-                System.out.println("Invalid correct answer.");
-                editQuestion(topic, lesson);
-            }
-
-            String updateQuestionSql = "UPDATE Question SET question =?, option1 =?, option2 =?, option3 =?, option4 =?, correctAnswer =? WHERE questionID =?";
-            PreparedStatement updateQuestionStatement = connection.prepareStatement(updateQuestionSql);
-            updateQuestionStatement.setString(1, updatedQuestion);
-            updateQuestionStatement.setString(2, updatedOption1);
-            updateQuestionStatement.setString(3, updatedOption2);
-            updateQuestionStatement.setString(4, updatedOption3);
-            updateQuestionStatement.setString(5, updatedOption4);
-            updateQuestionStatement.setString(6, updatedCorrectAnswer);
-            updateQuestionStatement.setString(7, questionToEdit.getQuestionID());
-            updateQuestionStatement.executeUpdate();
-
-            System.out.println("Question updated successfully.");
-
+            manageQuestionsMenu(topic, lesson);
         } catch (SQLException e) {
             e.printStackTrace();
         }
