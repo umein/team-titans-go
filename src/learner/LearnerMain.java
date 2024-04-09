@@ -398,8 +398,6 @@ public class LearnerMain {
             System.out.println("Make sure to enter a valid number.");
             lessonSubMenu(topic, lesson);
         }
-
-
         switch (choice) {
             case 1 -> showVideoLesson(topic, lesson);
             case 2 -> displayTopicLists();
@@ -453,17 +451,17 @@ public class LearnerMain {
     }
     private  boolean hasPassedAssessment(VideoLesson lesson) {
         try {
-            String query = "SELECT assessmentResult FROM AssessmentResults WHERE userID = ? AND lessonID = ?";
+            String query = "SELECT * FROM ATTEMPT WHERE userID = ? AND lessonID = ?";
             PreparedStatement statement = connection.prepareStatement(query);
                 statement.setString(1, user.getUserID());
                 statement.setString(2, lesson.getLessonID());
                 ResultSet resultSet = statement.executeQuery();
 
                 if (resultSet.next()) {
-                    int assessmentResult = resultSet.getInt("assessmentResult");
+                    int score= resultSet.getInt("score");
                     int passingScore = lesson.getPassingScore();
 
-                    return assessmentResult >= passingScore;
+                    return score >= passingScore;
                 }
             } catch (SQLException e) {
                 e.printStackTrace();
