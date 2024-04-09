@@ -406,7 +406,7 @@ public class AdminMain {
 
         switch (choice) {
             case 1:
-                addQuestion(lesson);
+                addQuestion(topic, lesson);
                 break;
             case 2:
                 editQuestion(topic, lesson);
@@ -428,69 +428,95 @@ public class AdminMain {
                 System.out.println("Invalid choice. Please try again");
         }
     }
-    public void addQuestion(VideoLesson lesson) {
-    Scanner scanner = new Scanner(System.in);
-    System.out.println("Enter the question:");
-    String question = scanner.nextLine();
 
-    System.out.println("Enter option 1:");
-    String option1 = scanner.nextLine();
-    System.out.println("Enter option 2:");
-    String option2 = scanner.nextLine();
-    System.out.println("Enter option 3:");
-    String option3 = scanner.nextLine();
-    System.out.println("Enter option 4:");
-    String option4 = scanner.nextLine();
+    public void addQuestion(Topic topic, VideoLesson lesson) {
+        Scanner scanner = new Scanner(System.in);
 
-    System.out.println("Enter the correct answer:");
-    String correctAnswer = scanner.nextLine();
-    if (!correctAnswer.equals(option1) && !correctAnswer.equals(option2) && !correctAnswer.equals(option3) && !correctAnswer.equals(option4)) {
-        System.out.println("Invalid correct answer. Please enter one of the provided options.");
-        return;
-    }
+        while (true) {
+            System.out.println("Enter the question:");
+            String question = scanner.nextLine().trim();
 
-    // Generate new question ID
-    String questionId = generateQuestionId(lesson);
-
-    // Check if the generated question ID is unique
-    if (!isQuestionIdUnique(questionId)) {
-        System.out.println("Question ID already exists. Please try again.");
-        return;
-    }
-
-    // Proceed with adding the question
-    String insertQuestionSql = "INSERT INTO QUESTION (questionID, lessonID, question, option1, option2, option3, option4, correctAnswer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-    try (PreparedStatement insertQuestionStatement = connection.prepareStatement(insertQuestionSql)) {
-        insertQuestionStatement.setString(1, questionId);
-        insertQuestionStatement.setString(2, lesson.getLessonID());
-        insertQuestionStatement.setString(3, question);
-        insertQuestionStatement.setString(4, option1);
-        insertQuestionStatement.setString(5, option2);
-        insertQuestionStatement.setString(6, option3);
-        insertQuestionStatement.setString(7, option4);
-        insertQuestionStatement.setString(8, correctAnswer);
-        insertQuestionStatement.executeUpdate();
-
-        System.out.println("Question added successfully.");
-    } catch (SQLException e) {
-        System.err.println("Error adding question: " + e.getMessage());
-    }
-}
-
-    private boolean isQuestionIdUnique(String questionId) {
-        try {
-            String query = "SELECT COUNT(*) AS count FROM QUESTION WHERE questionID = ?";
-            PreparedStatement preparedStatement = connection.prepareStatement(query);
-            preparedStatement.setString(1, questionId);
-            ResultSet resultSet = preparedStatement.executeQuery();
-            if (resultSet.next()) {
-                int count = resultSet.getInt("count");
-                return count == 0; // If count is 0, question ID is unique
+            // Validate question not empty
+            if (question.isEmpty()) {
+                System.out.println("Question cannot be empty. Please enter a valid question.");
+                continue; // Ask user to enter question again
             }
-        } catch (SQLException e) {
-            System.err.println("Error checking if question ID is unique: " + e.getMessage());
+
+            // Validate if question already exists
+            if (isQuestionExists(lesson.getLessonID(), question)) {
+                System.out.println("Question already exists. Please enter a different question.");
+                continue; // Ask user to enter question again
+            }
+
+            System.out.println("Enter option 1:");
+            String option1 = scanner.nextLine();
+            System.out.println("Enter option 2:");
+            String option2 = scanner.nextLine();
+            System.out.println("Enter option 3:");
+            String option3 = scanner.nextLine();
+            System.out.println("Enter option 4:");
+            String option4 = scanner.nextLine();
+
+            // Validate options not empty
+            if (option1.isEmpty() || option2.isEmpty() || option3.isEmpty() || option4.isEmpty()) {
+                System.out.println("Options cannot be empty. Please enter valid options.");
+                continue; // Ask user to enter options again
+            }
+
+            //  Validate options not repeated
+            if (option1.equals(option2) || option1.equals(option3) || option1.equals(option4) ||
+                    option2.equals(option3) || option2.equals(option4) ||
+                    option3.equals(option4)) {
+                System.out.println("Options cannot be repeated. Please enter unique options.");
+                continue;
+            }
+
+            System.out.println("Enter the correct answer:");
+            String correctAnswer = scanner.nextLine().trim();
+
+            // Validate correct answer
+            if (!correctAnswer.equals(option1) && !correctAnswer.equals(option2) && !correctAnswer.equals(option3) && !correctAnswer.equals(option4)) {
+                System.out.println("Invalid correct answer. Please enter one of the provided options.");
+                continue;
+            }
+
+
+            String questionId = generateQuestionId(lesson);
+
+            // Proceed with adding the question
+            String insertQuestionSql = "INSERT INTO QUESTION (questionID, lessonID, question, option1, option2, option3, option4, correctAnswer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement insertQuestionStatement = connection.prepareStatement(insertQuestionSql)) {
+                insertQuestionStatement.setString(1, questionId);
+                insertQuestionStatement.setString(2, lesson.getLessonID());
+                insertQuestionStatement.setString(3, question);
+                insertQuestionStatement.setString(4, option1);
+                insertQuestionStatement.setString(5, option2);
+                insertQuestionStatement.setString(6, option3);
+                insertQuestionStatement.setString(7, option4);
+                insertQuestionStatement.setString(8, correctAnswer);
+                insertQuestionStatement.executeUpdate();
+
+                System.out.println("Question added successfully.");
+
+                // Ask user whether to continue adding questions or return to main menu
+                System.out.println("\nDo you want to add another question? (yes/no)");
+                String choice = scanner.nextLine().trim();
+                if (!choice.equalsIgnoreCase("yes")) {
+                    showMainMenu();
+                    break;
+                }
+            } catch (SQLException e) {
+                System.err.println("Error adding question: " + e.getMessage());
+                // Ask user whether to continue adding questions or return to main menu
+                System.out.println("Do you want to add another question? (yes/no)");
+                String choice = scanner.nextLine().trim();
+                if (!choice.equalsIgnoreCase("yes")) {
+                    showMainMenu();
+                    break;
+                }
+            }
         }
-        return false;
+        manageQuestionsMenu(topic, lesson);
     }
 
     public void editQuestion(Topic topic, VideoLesson lesson) throws NumberFormatException{
@@ -619,14 +645,37 @@ public class AdminMain {
         }
         return false;
     }
+
+    private boolean isQuestionIdUnique(String questionId) {
+        try {
+            String query = "SELECT COUNT(*) AS count FROM QUESTION WHERE questionID = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(query);
+            preparedStatement.setString(1, questionId);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                int count = resultSet.getInt("count");
+                return count == 0; // If count is 0, question ID is unique
+            }
+        } catch (SQLException e) {
+            System.err.println("Error checking if question ID is unique: " + e.getMessage());
+        }
+        return false;
+    }
+
     private String generateQuestionId(VideoLesson lesson) {
         String lessonId = lesson.getLessonID();
         int nextSequenceNumber = getNextQuestionSequenceNumber(lessonId);
-        return "Q" + lessonId.substring(0, Math.min(2, lessonId.length())) + nextSequenceNumber;
+        String questionId;
+        do {
+            questionId = "Q" + lessonId.substring(0, Math.min(2, lessonId.length())) + nextSequenceNumber;
+            nextSequenceNumber++;
+        } while (!isQuestionIdUnique(questionId));
+        return questionId;
     }
 
+
     private int getNextQuestionSequenceNumber(String lessonId) {
-        String selectMaxSequenceSql = "SELECT MAX(CAST(SUBSTRING(questionID, 12) AS UNSIGNED)) AS maxSequence FROM question WHERE lessonID = ?";
+        String selectMaxSequenceSql = "SELECT MAX(CAST(SUBSTRING(questionID, LENGTH(lessonID) + 1) AS UNSIGNED)) AS maxSequence FROM QUESTION WHERE lessonID = ?";
         int maxSequence = 0;
         try (PreparedStatement selectMaxSequenceStatement = connection.prepareStatement(selectMaxSequenceSql)) {
             selectMaxSequenceStatement.setString(1, lessonId);
@@ -639,7 +688,6 @@ public class AdminMain {
         }
         return maxSequence;
     }
-
 
     public void deleteTable(String lessonID, List<Integer> indexesToDelete) {
         try {
