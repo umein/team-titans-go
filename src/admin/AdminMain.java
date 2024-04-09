@@ -687,7 +687,7 @@ public void addQuestion(VideoLesson lesson) {
 
             while (resultSet.next()) {
                 String topicTitle = resultSet.getString("topicTitle");
-                System.out.println("Matching lesson title: " + topicTitle);
+                System.out.println("Matching topic title: " + topicTitle);
             }
 
         } catch (SQLException e) {

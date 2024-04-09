@@ -206,7 +206,7 @@ public class LearnerMain {
 
             while (resultSet.next()) {
                 String topicTitle = resultSet.getString("topicTitle");
-                System.out.println("Matching lesson titles: " + topicTitle);
+                System.out.println("Matching topic titles: " + topicTitle);
             }
 
         } catch (SQLException e) {
