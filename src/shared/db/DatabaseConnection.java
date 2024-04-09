@@ -25,7 +25,6 @@ public class DatabaseConnection {
         if (connection != null) {
             try {
                 connection.close();
-                System.out.println("Disconnected from the database: " + DB_NAME);
             } catch (SQLException e) {
                 e.printStackTrace();
             }
