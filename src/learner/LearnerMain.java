@@ -175,25 +175,18 @@ public class LearnerMain {
                     input = scanner.nextLine();
                 }
                 showTopicMenu();
-                break;
             }
-            case 2 -> {
-                displayTopicLists();
-                break;
-            }
+            case 2 -> displayTopicLists();
 
-            case 3 -> {
-                showMainMenu();
-                break;
-            }
+            case 3 -> showMainMenu();
             default -> System.out.println("Invalid choice. Please try again");
         }
     }
 
     public void searchTopic(String searchTopic) {
         Connection connection;
-        PreparedStatement preparedStatement = null;
-        ResultSet resultSet = null;
+        PreparedStatement preparedStatement;
+        ResultSet resultSet;
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -261,7 +254,7 @@ public class LearnerMain {
     }
 
 
-    private void showLessons(Topic selectedTopic) throws SQLException {
+    private void showLessons(Topic selectedTopic) {
         System.out.println("\nLessons for " + selectedTopic.getTopicTitle() + ": ");
         try {
             String sql = "SELECT * FROM VideoLesson WHERE topicID = ? ORDER BY lessonNumber";
@@ -285,7 +278,7 @@ public class LearnerMain {
                 lessons.add(lesson);
                 String lessonIndex = index + ". ";
                 System.out.printf("%-3s%-30s\n", lessonIndex, lesson.getLessonTitle());
-                printDescription(lesson.getLessonDescription(), "   ");
+                printDescription(lesson.getLessonDescription());
                 index++;
             }
             resultSet.close();
@@ -321,67 +314,22 @@ public class LearnerMain {
     }
 
 
-    private void printDescription(String description, String indent) {
+    private void printDescription(String description) {
         String[] words = description.split("\\s+");
-        StringBuilder line = new StringBuilder(indent + "- ");
+        StringBuilder line = new StringBuilder("   " + "- ");
         int wordCount = 0;
         for (String word : words) {
             line.append(word).append(" ");
             wordCount++;
             if (wordCount >= 8) {
                 System.out.println(line);
-                line = new StringBuilder(indent);
+                line = new StringBuilder("   ");
                 wordCount = 0;
             }
         }
         if (wordCount > 0) {
             System.out.println(line);
         }
-    }
-
-
-//    private boolean isTopicCompleted(Topic topic, User user) {
-//        try {
-//            String sql = "SELECT * FROM VIDEO_LESSON WHERE topicID = ?";
-//            PreparedStatement statement = connection.prepareStatement(sql);
-//            statement.setString(1, topic.getTopicID());
-//            ResultSet resultSet = statement.executeQuery();
-//
-//            while (resultSet.next()) {
-//                String lessonID = resultSet.getString("lessonID");
-//                if (!isLessonCompleted(lessonID, user.getUserID())) {
-//                    return false;
-//                }
-//            }
-//            resultSet.close();
-//        } catch (SQLException e) {
-//            e.printStackTrace();
-//            return false; // Return false if an error occurs
-//        }
-//
-//        // If all lessons are completed, return true
-//        //
-//        return true;
-//    }
-
-    private boolean isLessonCompleted(String lessonID, int userID) {
-        try {
-            String sql = "SELECT * FROM ATTEMPT WHERE lessonID = ? AND userID = ?";
-            PreparedStatement statement = connection.prepareStatement(sql);
-            statement.setString(1, lessonID);
-            statement.setInt(2, userID);
-            ResultSet resultSet = statement.executeQuery();
-
-            // If there is at least one attempt for the lesson, return true
-            //
-            if (resultSet.next()) {
-                return true;
-            }
-            resultSet.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return false;
     }
 
     public void lessonSubMenu(Topic topic, VideoLesson lesson) {
@@ -453,25 +401,26 @@ public class LearnerMain {
         try {
             String query = "SELECT MAX(score) AS max_score FROM attempt WHERE userID = ? AND lessonID = ?";
             PreparedStatement statement = connection.prepareStatement(query);
-                statement.setString(1, user.getUserID());
-                statement.setString(2, lesson.getLessonID());
-                ResultSet resultSet = statement.executeQuery();
+            statement.setString(1, user.getUserID());
+            statement.setString(2, lesson.getLessonID());
+            ResultSet resultSet = statement.executeQuery();
 
-                if (resultSet.next()) {
-                    int assessmentResult = resultSet.getInt("max_score");
-                    if (resultSet.wasNull()) {
-                        return false; // If there's no entry in the attempt table, return false
-                    }
-                    int passingScore = lesson.getPassingScore();
-                    return assessmentResult >= passingScore;
-                } else {
-                    return false; // If no result is found, return false
+            if (resultSet.next()) {
+                int assessmentResult = resultSet.getInt("max_score");
+                if (resultSet.wasNull()) {
+                    return false; // If there's no entry in the attempt table, return false
                 }
-                
-            } catch (SQLException e) {
-                e.printStackTrace();
-                return false;
+                int passingScore = lesson.getPassingScore();
+                return assessmentResult >= passingScore;
+            } else {
+                return false; // If no result is found, return false
             }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
     
     
 
@@ -491,7 +440,7 @@ public class LearnerMain {
         String updateProgress = "UPDATE progress SET progressPercentage = ? WHERE progressID = ?";
         String addProgress = "INSERT into progress (progressID, userID, topicID, progressPercentage) VALUES (?,?,?,?)";
 
-        String progressID = null;
+        String progressID;
         String topicID = null;
         int numLesson = 0;
         int progress = 0;
@@ -580,26 +529,26 @@ public class LearnerMain {
                     validChoice = true;
                     char answerChar = answer.charAt(0);
                     switch (answerChar) {
-                        case 'a':
+                        case 'a' -> {
                             if (question.getOption1().equals(question.getCorrectAnswer())) {
                                 score++;
                             }
-                            break;
-                        case 'b':
+                        }
+                        case 'b' -> {
                             if (question.getOption2().equals(question.getCorrectAnswer())) {
                                 score++;
                             }
-                            break;
-                        case 'c':
+                        }
+                        case 'c' -> {
                             if (question.getOption3().equals(question.getCorrectAnswer())) {
                                 score++;
                             }
-                            break;
-                        case 'd':
+                        }
+                        case 'd' -> {
                             if (question.getOption4().equals(question.getCorrectAnswer())) {
                                 score++;
                             }
-                            break;
+                        }
                     }
                 } else {
                     System.out.println("Chosen answer is not one of the choices. Please try again.");
@@ -674,7 +623,7 @@ public class LearnerMain {
 
     public String generateAttemptID(Topic topic) {
         List<String> attemptIDs = new ArrayList<>();
-        String attemptID = "";
+        String attemptID;
         try {
             PreparedStatement preparedStatement = connection.prepareStatement("SELECT attemptID from attempt");
             ResultSet set = preparedStatement.executeQuery();
@@ -702,7 +651,7 @@ public class LearnerMain {
 
     public String generateProgressID(Topic topic) {
         List<String> progressIDs = new ArrayList<>();
-        String progressID = "";
+        String progressID;
         try {
             PreparedStatement preparedStatement = connection.prepareStatement("SELECT progressID from progress");
             ResultSet set = preparedStatement.executeQuery();
@@ -729,8 +678,7 @@ public class LearnerMain {
     public static String getCurrentDate() {
         LocalDate currentDate = LocalDate.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMMM d, yyyy");
-        String format = currentDate.format(formatter);
-        return format;
+        return currentDate.format(formatter);
     }
 
     public boolean checkScore(VideoLesson lesson, int score) {
@@ -742,11 +690,7 @@ public class LearnerMain {
             if (passing.next()) {
                 int passingScore = passing.getInt("passingScore");
 
-                if (score >= passingScore) {
-                    return true;
-                } else {
-                    return false;
-                }
+                return score >= passingScore;
             }
         } catch (Exception ex) {
             System.err.println("Error occurred: " + ex.getMessage());
@@ -833,8 +777,12 @@ public class LearnerMain {
 
 
     public void failedMenu(Topic topic, VideoLesson lesson) {
-        System.out.println("[1] Rewatch Video \n[2] Retake Assessment \n[3] Go Back to Lesson Menu " +
-                "\n[4] Go Back to Topic Menu \n[5] Go Back to Main Menu");
+        System.out.println("""
+                [1] Rewatch Video\s
+                [2] Retake Assessment\s
+                [3] Go Back to Lesson Menu\s
+                [4] Go Back to Topic Menu\s
+                [5] Go Back to Main Menu""");
         System.out.print("Enter Choice: ");
 
         try {
@@ -848,19 +796,10 @@ public class LearnerMain {
                 case 5 -> showMainMenu();
                 default -> System.out.println("Invalid Option");
             }
-        } catch (NumberFormatException nfe) {
-            nfe.printStackTrace();
         } catch (Exception ex) {
             ex.printStackTrace();
         }
     }
 
 
-    private ResultSet executeQuery(String query) {
-        try (PreparedStatement statement = connection.prepareStatement(query)) {
-            return statement.executeQuery();
-        } catch (SQLException e) {
-            throw new RuntimeException("SQL Error occurred: " + e.getMessage());
-        }
-    }
 }

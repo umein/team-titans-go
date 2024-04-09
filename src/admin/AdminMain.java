@@ -49,19 +49,15 @@ public class AdminMain {
             }
 
             switch (choice) {
-                case 1:
-                    // METHOD CALL FOR SEARCH TOPIC
-                    search(input("Enter topic title: "));
-                    break;
-                case 2:
-                    displayTopics();
-                    break;
-                case 3:
+                case 1 ->
+                        search(input("Enter topic title: "));
+                case 2 -> displayTopics();
+                case 3 -> {
                     System.out.println("Thanks for using ADAL!");
                     System.out.println("Exiting the program...");
                     System.exit(0);
-                default:
-                    System.out.println("Invalid choice. Please try again");
+                }
+                default -> System.out.println("Invalid choice. Please try again");
             }
         }
     }
@@ -83,7 +79,7 @@ public class AdminMain {
                 );
                 topics.add(topic);
                 System.out.println(index++ + ". " + topic.getTopicTitle());
-                printDescription(topic.getTopicDescription(), "   ");
+                printDescription(topic.getTopicDescription());
             }
             resultSet.close();
 
@@ -113,16 +109,16 @@ public class AdminMain {
         }
     }
 
-    private void printDescription(String description, String indent) {
+    private void printDescription(String description) {
         String[] words = description.split("\\s+");
-        StringBuilder line = new StringBuilder(indent + "- ");
+        StringBuilder line = new StringBuilder("   " + "- ");
         int wordCount = 0;
         for (String word : words) {
             line.append(word).append(" ");
             wordCount++;
             if (wordCount >= 8) {
                 System.out.println(line);
-                line = new StringBuilder(indent);
+                line = new StringBuilder("   ");
                 wordCount = 0;
             }
         }
@@ -155,7 +151,7 @@ public class AdminMain {
                 lessons.add(lesson);
                 String lessonIndex = index + ". ";
                 System.out.printf("%-3s%-30s\n", lessonIndex, lesson.getLessonTitle());
-                printDescription(lesson.getLessonDescription(), "   ");
+                printDescription(lesson.getLessonDescription());
                 index++;
             }
             resultSet.close();
@@ -192,8 +188,12 @@ public class AdminMain {
 
     public void lessonSubMenu(Topic topic, VideoLesson lesson) {
         System.out.println("\n" + lesson.getLessonTitle());
-        System.out.println("[1] View Assessment \n[2] View Assessment Results \n[3] Manage Questions " +
-                "\n[4] Back \n[5] Go Back To Main Menu");
+        System.out.println("""
+                [1] View Assessment\s
+                [2] View Assessment Results\s
+                [3] Manage Questions\s
+                [4] Back\s
+                [5] Go Back To Main Menu""");
         System.out.print("Enter your choice: ");
 
         int choice = 0;
@@ -205,27 +205,18 @@ public class AdminMain {
         }
 
         switch (choice) {
-            case 1:
+            case 1 -> {
                 try {
                     viewAssessment(topic, lesson);
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
-                break;
-            case 2:
-                viewAssessmentResult(topic, lesson);
-                break;
-            case 3:
-                manageQuestionsMenu(topic, lesson);
-                break;
-            case 4:
-                displayLessons(topic);
-                break;
-            case 5:
-                showMainMenu();
-                break;
-            default:
-                System.out.println("Invalid choice. Please try again");
+            }
+            case 2 -> viewAssessmentResult(topic, lesson);
+            case 3 -> manageQuestionsMenu(topic, lesson);
+            case 4 -> displayLessons(topic);
+            case 5 -> showMainMenu();
+            default -> System.out.println("Invalid choice. Please try again");
         }
     }
 
@@ -392,8 +383,13 @@ public class AdminMain {
 
     public void manageQuestionsMenu(Topic topic, VideoLesson lesson) {
         System.out.println("\nManage Questions");
-        System.out.println("[1] Add Question \n[2] Edit Question \n[3] Delete Question " +
-                "\n[4] Back \n[5] Go Back to Topic Menu \n[6] Go Back to Main Menu");
+        System.out.println("""
+                [1] Add Question\s
+                [2] Edit Question\s
+                [3] Delete Question\s
+                [4] Back\s
+                [5] Go Back to Topic Menu\s
+                [6] Go Back to Main Menu""");
         System.out.print("Enter your choice: ");
 
         int choice = 0;
@@ -405,27 +401,16 @@ public class AdminMain {
         }
 
         switch (choice) {
-            case 1:
-                addQuestion(topic, lesson);
-                break;
-            case 2:
-                editQuestion(topic, lesson);
-                break;
-            case 3:
+            case 1 -> addQuestion(topic, lesson);
+            case 2 -> editQuestion(topic, lesson);
+            case 3 -> {
                 List<Integer> indexesToDelete = getIndexesToDelete();
                 deleteTable(lesson.getLessonID(), indexesToDelete);
-                break;
-            case 4:
-                lessonSubMenu(topic, lesson);
-                break;
-            case 5:
-                displayTopics();
-                break;
-            case 6:
-                showMainMenu();
-                break;
-            default:
-                System.out.println("Invalid choice. Please try again");
+            }
+            case 4 -> lessonSubMenu(topic, lesson);
+            case 5 -> displayTopics();
+            case 6 -> showMainMenu();
+            default -> System.out.println("Invalid choice. Please try again");
         }
     }
 
@@ -610,7 +595,7 @@ public class AdminMain {
 
 
                 String updateQuestionSql = "UPDATE Question SET question =?, option1 =?, option2 =?, option3 =?, option4 =?, correctAnswer =? WHERE questionID =?";
-                try (PreparedStatement updateQuestionStatement = connection.prepareStatement(updateQuestionSql);) {
+                try (PreparedStatement updateQuestionStatement = connection.prepareStatement(updateQuestionSql)) {
                     updateQuestionStatement.setString(1, updatedQuestion);
                     updateQuestionStatement.setString(2, updatedOption1);
                     updateQuestionStatement.setString(3, updatedOption2);
