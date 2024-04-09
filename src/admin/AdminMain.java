@@ -542,7 +542,7 @@ public class AdminMain {
             String updatedOption3 = optionArray[2].trim();
             String updatedOption4 = optionArray[3].trim();
             String updatedCorrectAnswer;
-                System.out.println("Enter the updated correct answer (1-4):");
+                System.out.println("Enter the updated correct answer:");
                 updatedCorrectAnswer = scanner.nextLine();
             if (updatedCorrectAnswer != updatedOption1 ||updatedCorrectAnswer != updatedOption2 ||updatedCorrectAnswer != updatedOption3 ||updatedCorrectAnswer != updatedOption4) {
                 System.out.println("Invalid correct answer.");
