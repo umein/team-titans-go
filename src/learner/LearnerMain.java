@@ -168,6 +168,13 @@ public class LearnerMain {
                 System.out.print("Enter topic to search: ");
                 String searchTopic = scanner.nextLine();
                 searchTopic(searchTopic);
+                System.out.println("Press 1 to Go Back...");
+                String input = scanner.nextLine();
+                while (!input.equals("1")) {
+                    System.out.println("Invalid input. Press 1 to Go Back.");
+                    input = scanner.nextLine();
+                }
+                showTopicMenu();
                 break;
             }
             case 2 -> {
