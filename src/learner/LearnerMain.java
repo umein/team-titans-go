@@ -451,23 +451,29 @@ public class LearnerMain {
     }
     private  boolean hasPassedAssessment(VideoLesson lesson) {
         try {
-            String query = "SELECT * FROM ATTEMPT WHERE userID = ? AND lessonID = ?";
+            String query = "SELECT MAX(score) AS max_score FROM attempt WHERE userID = ? AND lessonID = ?";
             PreparedStatement statement = connection.prepareStatement(query);
                 statement.setString(1, user.getUserID());
                 statement.setString(2, lesson.getLessonID());
                 ResultSet resultSet = statement.executeQuery();
 
                 if (resultSet.next()) {
-                    int score= resultSet.getInt("score");
+                    int assessmentResult = resultSet.getInt("max_score");
+                    if (resultSet.wasNull()) {
+                        return false; // If there's no entry in the attempt table, return false
+                    }
                     int passingScore = lesson.getPassingScore();
-
-                    return score >= passingScore;
+                    return assessmentResult >= passingScore;
+                } else {
+                    return false; // If no result is found, return false
                 }
+                
             } catch (SQLException e) {
                 e.printStackTrace();
+                return false;
             }
-        return false;
-    }
+    
+    
 
     public void showVideoLesson(Topic topic, VideoLesson lesson) {
         System.out.println("Watch the video before taking the assessment. \nGood Luck!");
