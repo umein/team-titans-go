@@ -34,15 +34,14 @@ public class LearnerMain {
     }
 
     public void showMainMenu() {
-
-        if (user.getUserID() == 0) {
+        if (user == null || user.getUserID().isEmpty()) {
             System.out.println("\nWelcome to ADAL!");
             System.out.print("Enter User ID: ");
             try {
-                String userIDString = scanner.nextLine();
-                int userID = Integer.parseInt(userIDString);
+                String userID = scanner.nextLine();
                 user = getUser(userID);
-                if (user.getUsername() == null) {
+                if (user.getUsername() == null || user.getUsername().isEmpty()) {
+                    user = new User();
                     throw new NullPointerException();
                 }
             } catch (NullPointerException nullPointerException) {
@@ -105,15 +104,15 @@ public class LearnerMain {
         }
     }
 
-    private User getUser(int userID) {
+    private User getUser(String userID) {
         String sql = "SELECT * FROM User WHERE userID = ?";
         try {
             PreparedStatement statement = connection.prepareStatement(sql);
-            statement.setString(1, String.valueOf(userID));
+            statement.setString(1, userID);
             ResultSet resultSet = statement.executeQuery();
             if (resultSet.next()) {
                 return new User(
-                        resultSet.getInt("userID"),
+                        resultSet.getString("userID"),
                         resultSet.getString("username"),
                         resultSet.getString("email"),
                         resultSet.getString("lastName"),
@@ -129,7 +128,7 @@ public class LearnerMain {
         return null;
     }
 
-    private void displayProgressTracker(int userID) {
+    private void displayProgressTracker(String userID) {
         System.out.println("\nProgress Tracker: ");
         String sql = "SELECT p.progressID, t.topicTitle, p.progressPercentage " +
                 "FROM PROGRESS p " +
@@ -137,7 +136,7 @@ public class LearnerMain {
                 "WHERE p.userID = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, String.valueOf(userID));
+            statement.setString(1, userID);
             try (ResultSet resultSet = statement.executeQuery()) {
                 char tracker = 'a';
                 while (resultSet.next()) {
@@ -334,51 +333,6 @@ public class LearnerMain {
     }
 
 
-//    public void displayLessonLists(Topic topic, User user) {
-//        // CODE FOR DISPLAY LESSONS FROM SQL
-//
-//        /**
-//         * Incomplete, waiting for the read
-//         */
-//        // Validation for choosing an unfinished lesson
-//        //
-//        System.out.println("Lessons for " + topic.getTopicTitle() + ": ");
-//            int lessonChoice;
-//            try {
-//                lessonChoice = Integer.parseInt(scanner.nextLine());
-//            } catch (NumberFormatException e) {
-//                System.out.println("Invalid choice.");
-//                showLessons(topic);
-//                return;
-//            }
-//
-//            if (lessonChoice == maxIndex) {
-//                displayTopicLists();
-//            } else if (lessonChoice == maxIndex + 1) {
-//                showMainMenu();
-//            } else if (lessonChoice > 0 && lessonChoice < maxIndex) {
-//
-//                // Check if the current topic is completed
-//                //
-//                if (isTopicCompleted(topic, user)) {
-//
-//                    // If completed, proceed to the lesson submenu
-//                    //
-//                    showLessonSubMenu();
-//                } else {
-//                    System.out.println("Please complete the current topic before moving to another one.");
-//                    showLessons(topic);
-//                }
-//            } else {
-//                System.out.println("Invalid choice.");
-//                showLessons(topic);
-//            }
-//        } catch (SQLException e) {
-//            e.printStackTrace();
-//        }
-//        showLessonSubMenu();
-//    }
-//
 //    private boolean isTopicCompleted(Topic topic, User user) {
 //        try {
 //            String sql = "SELECT * FROM VIDEO_LESSON WHERE topicID = ?";
@@ -439,14 +393,9 @@ public class LearnerMain {
 
 
         switch (choice) {
-            case 1:
-                showVideoLesson(topic, lesson);
-                break;
-            case 2:
-                displayTopicLists();
-                break;
-            default:
-                System.out.println("Invalid choice. Please try again");
+            case 1 -> showVideoLesson(topic, lesson);
+            case 2 -> displayTopicLists();
+            default -> System.out.println("Invalid choice. Please try again");
         }
     }
 
@@ -460,10 +409,12 @@ public class LearnerMain {
     }
 
 
-    private void updateProgress(String topic, boolean passed) {
+    private void updateProgress(Topic topic, boolean passed) {
+        System.out.println("UPDATE PROGRESS");
         String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
         String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
         String updateProgress = "UPDATE progress SET progressPercentage = ? WHERE progressID = ?";
+        String addProgress = "INSERT into progress (progressID, userID, topicID, progressPercentage) VALUES (?,?,?,?)";
 
         String progressID = null;
         String topicID = null;
@@ -473,7 +424,7 @@ public class LearnerMain {
         try {
             // Retrieve the maximum lesson number for the given topic
             PreparedStatement statement = connection.prepareStatement(retrieveMax);
-            statement.setString(1, "%" + topic + "%");
+            statement.setString(1, "%" + topic.getTopicTitle() + "%");
             ResultSet set = statement.executeQuery();
 
             while (set.next()) {
@@ -483,33 +434,55 @@ public class LearnerMain {
 
             // Retrieve the current progress for the user and topic
             statement = connection.prepareStatement(retrieveProgress);
-            statement.setString(1, String.valueOf(user.getUserID()));
-
+            statement.setString(1, user.getUserID());
             statement.setString(2, topicID);
             set = statement.executeQuery();
 
-            while (set.next()) {
+
+            if (set.next()) {
                 progress = set.getInt(2);
+                System.out.println("PROGRESS: " + progress);
+                progressID = set.getString("progressID");
+                System.out.println("PROGRESS ID: " + progressID);
                 if (passed) {
                     double percentage = (double) 1 / numLesson;
                     double increment = percentage * Math.pow(10, 2);
                     progress += (int) increment;
-                    progressID = set.getString("progressID");
-                    if (progress >= 99){
+                    if (progress == 99) {
                         progress += 1;
+                    } else if (progress > 100) {
+                        progress = 100;
                     }
                 }
+                // Update the progress in the progress table
+                statement = connection.prepareStatement(updateProgress);
+                statement.setInt(1, progress);
+                statement.setString(2, progressID);
+
+                statement.executeUpdate(); // Use executeUpdate() for UPDATE statements
+            } else {
+                System.out.println("NO ID");
+                progressID = generateProgressID(topic);
+
+                if (passed) {
+                    double percentage = (double) 1 / numLesson;
+                    double increment = percentage * Math.pow(10, 2);
+                    progress += (int) increment;
+                }
+
+                statement = connection.prepareStatement(addProgress);
+                statement.setString(1, progressID);
+                statement.setString(2, user.getUserID());
+                statement.setString(3, topicID);
+                statement.setInt(4, progress);
+                statement.executeUpdate();
             }
 
-            // Update the progress in the progress table
-            statement = connection.prepareStatement(updateProgress);
-            statement.setInt(1, progress);
-            statement.setString(2, progressID);
-
-            statement.executeUpdate(); // Use executeUpdate() for UPDATE statements
-        } catch (SQLException e) {
+        } catch (
+                SQLException e) {
             throw new RuntimeException("SQL Error occurred: " + e.getMessage());
         }
+
     }
 
 
@@ -564,7 +537,7 @@ public class LearnerMain {
 
         saveAttempt(topic, lesson, score);
         boolean passed = checkScore(lesson, score);
-        updateProgress(topic.getTopicTitle(), passed);
+        updateProgress(topic, passed);
 
         System.out.println("Press Enter to View Score");
         scanner.nextLine();
@@ -612,12 +585,11 @@ public class LearnerMain {
                     "INSERT into attempt (attemptID, userID, lessonID, dateTaken, score) VALUES (?,?,?,?,?)"
             );
             attemptStatement.setString(1, generateAttemptID(topic));
-            attemptStatement.setString(2, String.valueOf(user.getUserID()));
+            attemptStatement.setString(2, user.getUserID());
             attemptStatement.setString(3, lesson.getLessonID());
             attemptStatement.setString(4, getCurrentDate());
             attemptStatement.setInt(5, score);
-
-            int rowsAffected = attemptStatement.executeUpdate();
+            attemptStatement.executeUpdate();
 
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -625,16 +597,58 @@ public class LearnerMain {
     }
 
     public String generateAttemptID(Topic topic) {
-
-        Random random = new Random();
-        int result = 0;
-        for (int i = 0; i < 3; i++) {
-            result = result * 10 + random.nextInt(10);
+        List<String> attemptIDs = new ArrayList<>();
+        String attemptID = "";
+        try {
+            PreparedStatement preparedStatement = connection.prepareStatement("SELECT attemptID from attempt");
+            ResultSet set = preparedStatement.executeQuery();
+            while (set.next()) {
+                attemptIDs.add(set.getString("attemptID"));
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
         }
 
-        String attemptID = topic.getTopicID() + result;
+        do {
+            Random random = new Random();
+            int result = 0;
+            for (int i = 0; i < 3; i++) {
+                result = result * 10 + random.nextInt(10);
+            }
+            attemptID = topic.getTopicID() + result;
+        } while (!(isUnique(attemptIDs, attemptID)));
         return attemptID;
     }
+
+    public boolean isUnique(List<String> ids, String newID) {
+        return !ids.contains(newID);
+    }
+
+    public String generateProgressID(Topic topic) {
+        List<String> progressIDs = new ArrayList<>();
+        String progressID = "";
+        try {
+            PreparedStatement preparedStatement = connection.prepareStatement("SELECT progressID from progress");
+            ResultSet set = preparedStatement.executeQuery();
+            while (set.next()) {
+                progressIDs.add(set.getString("progressID"));
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+
+        do {
+            Random random = new Random();
+            int result = 0;
+            for (int i = 0; i < 2; i++) {
+                result = result * 10 + random.nextInt(10);
+            }
+            progressID = "P" + topic.getTopicID() + result;
+        } while (!(isUnique(progressIDs, progressID)));
+
+        return progressID;
+    }
+
 
     public static String getCurrentDate() {
         LocalDate currentDate = LocalDate.now();
