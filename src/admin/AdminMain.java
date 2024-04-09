@@ -649,20 +649,30 @@ public class AdminMain {
                 System.out.println((i + 1) + ". " + questions.get(i).getQuestion());
             }
 
-            PreparedStatement deletePs = connection.prepareStatement(deleteQuery);
-            for (int index : indexesToDelete) {
-                if (index >= 1 && index <= questions.size()) {
-                    String questionID = questions.get(index - 1).getQuestionID();
-                    deletePs.setString(1, questionID);
-                    deletePs.executeUpdate();
-                    questions.remove(index - 1);
-                } else {
-                    System.out.println("Index " + index + " is out of range.");
+            System.out.println("Confirm Deletion [Y/N]");
+            System.out.println("Indexes to delete: " + indexesToDelete);
+            String confirmation = scanner.nextLine().trim().toLowerCase();
+
+            switch (confirmation) {
+                case "y" -> {
+                    PreparedStatement deletePs = connection.prepareStatement(deleteQuery);
+                    for (int index : indexesToDelete) {
+                        if (index >= 1 && index <= questions.size()) {
+                            String questionID = questions.get(index - 1).getQuestionID();
+                            deletePs.setString(1, questionID);
+                            deletePs.executeUpdate();
+                            questions.remove(index - 1);
+                        } else {
+                            System.out.println("Index " + index + " is out of range.");
+                        }
+                    }
+                    System.out.println("Remaining questions after deletion:");
+                    for (int i = 0; i < questions.size(); i++) {
+                        System.out.println((i + 1) + ". " + questions.get(i).getQuestion());
+                    }
                 }
-            }
-            System.out.println("Remaining questions after deletion:");
-            for (int i = 0; i < questions.size(); i++) {
-                System.out.println((i + 1) + ". " + questions.get(i).getQuestion());
+                case "n" -> System.out.println("Deletion cancelled.");
+                default -> System.out.println("Invalid input");
             }
 
             rs.close();
