@@ -2,7 +2,7 @@ package shared.references;
 
 public class User {
 
-    private int userID;
+    private String userID;
     private String username;
     private String email;
     private String lastName;
@@ -13,7 +13,7 @@ public class User {
 
     // Default constructor
     public User() {
-        userID = 0;
+        userID = "";
         username = "";
         email = "";
         lastName = "";
@@ -24,7 +24,7 @@ public class User {
     }
 
     // Constructor with arguments
-    public User(int userID, String username, String email, String lastName, String firstName,
+    public User(String userID, String username, String email, String lastName, String firstName,
                 String password, String userType, int contactNumber) {
         this.userID = userID;
         this.username = username;
@@ -37,8 +37,8 @@ public class User {
     }
 
     // Getters and Setters
-    public int getUserID() { return userID; }
-    public void setUserID(int userID) { this.userID = userID; }
+    public String getUserID() { return userID; }
+    public void setUserID(String userID) { this.userID = userID; }
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
     public String getEmail() { return email; }

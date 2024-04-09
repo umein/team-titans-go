@@ -370,7 +370,9 @@ public class AdminMain {
                         }
                         System.out.print("Do you want to search for another assessment result? (y/n): ");
                         String searchAgain = scanner.next();
+                        scanner.nextLine();
                         if (!searchAgain.equalsIgnoreCase("y")) {
+                            lessonSubMenu(topic,lesson);
                             return;
                         }
                     } catch (SQLException e) {
