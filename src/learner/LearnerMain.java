@@ -412,17 +412,29 @@ public class LearnerMain {
         }
     }
 
-    private boolean hasPassedPreviousLesson(Topic topic, VideoLesson currentLesson) {
-        List<VideoLesson> lessons = new ArrayList<>();
+    public boolean hasPassedPreviousLesson(Topic topic, VideoLesson currentLesson) {
+        if (currentLesson.getLessonNumber() == 1) {
+            return true;
+        }
 
-        String query = "SELECT * FROM videolesson WHERE topicID = ? ORDER BY lessonNumber ASC";
+        VideoLesson previousLesson = getPreviousLessons(topic, currentLesson);
+        if (previousLesson == null) {
+            return false;
+        }
+
+        return hasPassedAssessment(previousLesson);
+    }
+
+    private VideoLesson getPreviousLessons(Topic topic, VideoLesson currentLesson) {
+        String query = "SELECT * FROM VideoLesson WHERE topicID = ? AND lessonNumber = ? -1 ORDER BY lessonNumber ASC";
 
         try (PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, topic.getTopicID());
+            statement.setInt(2, currentLesson.getLessonNumber());
             ResultSet resultSet = statement.executeQuery();
 
             while (resultSet.next()) {
-                VideoLesson lesson = new VideoLesson(
+                return new VideoLesson(
                         resultSet.getString("lessonID"),
                         resultSet.getString("topicID"),
                         resultSet.getInt("lessonNumber"),
@@ -432,32 +444,30 @@ public class LearnerMain {
                         resultSet.getString("lessonTitle"),
                         resultSet.getString("lessonDescription")
                 );
-
-                lessons.add(lesson);
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
 
-        int index = lessons.indexOf(currentLesson);
-
-        if (index > 0) {
-            VideoLesson previousLesson = lessons.get(index - 1);
-            String assessmentResultQuery = "SELECT assessmentResult FROM assessmentresults WHERE userID = ? AND lessonID = ?";
-
-            try (PreparedStatement statement = connection.prepareStatement(assessmentResultQuery)) {
-                statement.setInt(1, user.getUserID());
-                statement.setString(2, previousLesson.getLessonID());
+        return null;
+    }
+    private  boolean hasPassedAssessment(VideoLesson lesson) {
+        try {
+            String query = "SELECT assessmentResult FROM AssessmentResults WHERE userID = ? AND lessonID = ?";
+            PreparedStatement statement = connection.prepareStatement(query);
+                statement.setString(1, user.getUserID());
+                statement.setString(2, lesson.getLessonID());
                 ResultSet resultSet = statement.executeQuery();
 
                 if (resultSet.next()) {
-                    return resultSet.getInt("assessmentResult") >= previousLesson.getPassingScore();
+                    int assessmentResult = resultSet.getInt("assessmentResult");
+                    int passingScore = lesson.getPassingScore();
+
+                    return assessmentResult >= passingScore;
                 }
             } catch (SQLException e) {
                 e.printStackTrace();
             }
-        }
-
         return false;
     }
 

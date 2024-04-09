@@ -625,24 +625,30 @@ public class AdminMain {
             String selectQuery = "SELECT * FROM question WHERE lessonID = ?";
             String deleteQuery = "DELETE FROM question WHERE questionID = ?";
 
-            PreparedStatement selectPs = connection.prepareStatement(selectQuery);
-            selectPs.setString(1, lessonID);
-            ResultSet rs = selectPs.executeQuery();
+            PreparedStatement selectStatement = connection.prepareStatement(selectQuery);
+            selectStatement.setString(1, lessonID);
+            ResultSet resultSet = selectStatement.executeQuery();
 
             List<Question> questions = new ArrayList<>();
 
-            while (rs.next()) {
+
+            while (resultSet.next()) {
                 Question question = new Question(
-                        rs.getString("questionID"),
-                        rs.getString("lessonID"),
-                        rs.getString("question"),
-                        rs.getString("option1"),
-                        rs.getString("option2"),
-                        rs.getString("option3"),
-                        rs.getString("option4"),
-                        rs.getString("correctAnswer")
+                        resultSet.getString("questionID"),
+                        resultSet.getString("lessonID"),
+                        resultSet.getString("question"),
+                        resultSet.getString("option1"),
+                        resultSet.getString("option2"),
+                        resultSet.getString("option3"),
+                        resultSet.getString("option4"),
+                        resultSet.getString("correctAnswer")
                 );
                 questions.add(question);
+            }
+
+            if (questions.size() - indexesToDelete.size() < 8) {
+                System.out.println("Minimum 8 questions must remain after deletion.");
+                return;
             }
             System.out.println("Existing questions:");
             for (int i = 0; i < questions.size(); i++) {
@@ -674,8 +680,7 @@ public class AdminMain {
                 case "n" -> System.out.println("Deletion cancelled.");
                 default -> System.out.println("Invalid input");
             }
-
-            rs.close();
+            resultSet.close();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
