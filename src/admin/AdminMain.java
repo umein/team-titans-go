@@ -581,7 +581,9 @@ public class AdminMain {
             String updatedOption2 = optionArray[1].trim();
             String updatedOption3 = optionArray[2].trim();
             String updatedOption4 = optionArray[3].trim();
-            if (updatedOption1.equals(updatedOption2) && updatedOption1.equals(updatedOption3) && updatedOption1.equals(updatedOption4)) {
+            if (updatedOption1.equals(updatedOption2) || updatedOption1.equals(updatedOption3)
+                    || updatedOption1.equals(updatedOption4) || updatedOption2.equals(updatedOption3)
+                    || updatedOption2.equals(updatedOption4) || updatedOption3.equals(updatedOption4)) {
                 System.out.println("Options should not have duplicates");
                 editQuestion(topic, lesson);
             }
@@ -610,23 +612,6 @@ public class AdminMain {
         } catch (SQLException e) {
             e.printStackTrace();
         }
-    }
-
-    private boolean hasDuplicate(String[] optionArray, boolean check){
-        boolean duplicate = false;
-        try {
-            for (int x = 0; x < optionArray.length; x++) {
-                for (int y = x + 1; y < optionArray.length; y++) {
-                    if (y != x && optionArray[y] == optionArray[x]) {
-                        duplicate = true;
-                        check = duplicate;
-                    }
-                }
-            }
-        }catch (RuntimeException e){
-            System.out.println("Error!");
-        }
-        return check;
     }
 
     private boolean isQuestionExists(String lessonID, String question) {
