@@ -15,7 +15,6 @@ public class DatabaseConnection {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
             connection = DriverManager.getConnection(JDBC_URL, userName,password);
-            System.out.println("Connected to the database: " + DB_NAME);
         } catch (ClassNotFoundException | SQLException e) {
             e.printStackTrace();
         }

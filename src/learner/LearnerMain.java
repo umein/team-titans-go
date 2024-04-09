@@ -417,7 +417,6 @@ public class LearnerMain {
 
 
     private void updateProgress(Topic topic, boolean passed) {
-        System.out.println("UPDATE PROGRESS");
         String retrieveMax = "SELECT topicID, MAX(lessonNumber) AS 'Max Lesson' FROM videolesson WHERE topicID IN (SELECT topicID FROM TOPIC WHERE topicTitle LIKE ?) GROUP BY topicID;";
         String retrieveProgress = "SELECT progressID, progressPercentage FROM progress WHERE userID = ? AND topicID = ?";
         String updateProgress = "UPDATE progress SET progressPercentage = ? WHERE progressID = ?";
@@ -448,9 +447,7 @@ public class LearnerMain {
 
             if (set.next()) {
                 progress = set.getInt(2);
-                System.out.println("PROGRESS: " + progress);
                 progressID = set.getString("progressID");
-                System.out.println("PROGRESS ID: " + progressID);
                 if (passed) {
                     double percentage = (double) 1 / numLesson;
                     double increment = percentage * Math.pow(10, 2);
@@ -468,7 +465,6 @@ public class LearnerMain {
 
                 statement.executeUpdate(); // Use executeUpdate() for UPDATE statements
             } else {
-                System.out.println("NO ID");
                 progressID = generateProgressID(topic);
 
                 if (passed) {
@@ -540,15 +536,19 @@ public class LearnerMain {
                     System.out.println("Chosen answer is not one of the choices. Please try again.");
                 }
             }
+
+
         }
 
-        saveAttempt(topic, lesson, score);
-        boolean passed = checkScore(lesson, score);
-        updateProgress(topic, passed);
+        if (!randomQuestions.isEmpty()) {
+            saveAttempt(topic, lesson, score);
+            boolean passed = checkScore(lesson, score);
+            updateProgress(topic, passed);
 
-        System.out.println("Press Enter to View Score");
-        scanner.nextLine();
-        showScore(topic, lesson, score);
+            System.out.println("Press Enter to View Score");
+            scanner.nextLine();
+            showScore(topic, lesson, score);
+        }
 
     }
 
