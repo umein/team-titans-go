@@ -593,11 +593,11 @@ public class AdminMain {
     private String generateQuestionId(VideoLesson lesson) {
         String lessonId = lesson.getLessonID();
         int nextSequenceNumber = getNextQuestionSequenceNumber(lessonId);
-        return "Q_" + lessonId.substring(0, Math.min(2, lessonId.length())) + "_" + nextSequenceNumber;
+        return "Q" + lessonId.substring(0, Math.min(2, lessonId.length())) + nextSequenceNumber;
     }
 
     private int getNextQuestionSequenceNumber(String lessonId) {
-        String selectMaxSequenceSql = "SELECT MAX(CAST(SUBSTRING(questionID FROM 12) AS INTEGER)) AS maxSequence FROM question WHERE lessonID = ?";
+        String selectMaxSequenceSql = "SELECT MAX(CAST(SUBSTRING(questionID, 12) AS UNSIGNED)) AS maxSequence FROM question WHERE lessonID = ?";
         int maxSequence = 0;
         try (PreparedStatement selectMaxSequenceStatement = connection.prepareStatement(selectMaxSequenceSql)) {
             selectMaxSequenceStatement.setString(1, lessonId);
